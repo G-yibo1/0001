@@ -120,14 +120,18 @@ form.addEventListener("submit", async event => {
   await showScene(opening);
   try {
     await finishLoading(office, office, Promise.all([officeArt.decode(), officeReady]));
+  } catch (error) {
+    // 素材没全部就绪也照样进办公室——对白比动画重要，不能因此把人挡回去
+    console.error("办公室素材未能全部就绪，继续播放对白。", error);
+    await showScene(office, office);
+  }
+  try {
     await playOffice(name);
   } catch (error) {
-    console.error("办公室图片加载失败。", error);
-    showCharacter();
-    return;
+    console.error("办公室对白出错，直接前往宿舍。", error);
   }
   await showScene(opening);
-  await finishLoading(dorm, dormHeading, dorm.querySelector("img").decode().catch(() => {}));
+  await finishLoading(dorm, dormHeading, dorm.querySelector("img")?.decode().catch(() => {}) ?? Promise.resolve());
   syncDormFromProfile();
   armDorm();
 });
@@ -235,7 +239,9 @@ function finishIntro() {
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: "hk-intro-done" }, "*");
   } else {
-    location.href = "../index.html";
+    // 单独打开开场页时跳回游戏入口。带 skipIntro=1，
+    // 因为 file:// 下 sessionStorage 不共享，否则会反复重播开场。
+    location.href = "../index.html?skipIntro=1";
   }
 }
 

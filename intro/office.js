@@ -205,9 +205,22 @@ const counterPosition = { feet: counter, height: counterHeight };
 const outsidePosition = { feet: 112, height: 9 };
 
 async function walkToCounter() {
-  const idle = context.getImageData(0, 0, sprite.width, sprite.height);
+  // 记下静止帧，走完再还原。file:// 直接打开时图片被浏览器判定为跨源，
+  // getImageData 会抛 SecurityError，这里必须兜住——否则整段对话会连同场景一起被丢掉。
+  let idle = null;
+  try {
+    idle = context.getImageData(0, 0, sprite.width, sprite.height);
+  } catch {
+    idle = null;
+  }
   await walkPath(doorwayPosition, counterPosition, 2950, 11, 0);
-  context.putImageData(idle, 0, 0);
+  if (idle) {
+    try {
+      context.putImageData(idle, 0, 0);
+    } catch {
+      // 还原失败也不影响后续对白
+    }
+  }
 }
 
 async function leaveOffice() {
@@ -295,12 +308,13 @@ async function playOffice(name) {
   placePlayer(doorway, doorwayHeight);
   showReaction("player", "smile");
   await wait(reactionDuration);
-  await walkToCounter();
+  // 动画只是装饰，任何一步失败都不能把人挡在办公室外面
+  await walkToCounter().catch(() => {});
   dialogueRunning = true;
   const complete = new Promise(resolve => { finishDialogue = resolve; });
   await advanceDialogue();
   await complete;
-  await leaveOffice();
+  await leaveOffice().catch(() => {});
 }
 
 window.officeReady = officeReady;

@@ -44,11 +44,12 @@ body.intro-active .app,body.intro-active .game-hud,body.intro-active .hotbar,bod
   <button class="intro-skip" id="introSkip" type="button">跳过开场，直接进街道</button>
 </div>
 <script>
-/* 开场只播一次：同一标签页内刷新不再重播 */
+/* 开场只播一次：同一标签页内刷新不再重播；?skipIntro=1 直接进街道 */
 (function(){
   var done = false;
   try { done = sessionStorage.getItem('hong-kong-diary:intro-done') === '1'; } catch (e) {}
-  if (done) {
+  var forced = /[?&]skipIntro=1(?:&|$)/.test(location.search);
+  if (done || forced) {
     var o = document.querySelector('#introOverlay');
     if (o) o.remove();
     document.body.classList.remove('intro-active');
