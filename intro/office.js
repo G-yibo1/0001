@@ -255,8 +255,12 @@ async function advanceDialogue() {
     portrait.alt = speakerName + "的半身像";
     line.textContent = beat.line;
     if (dialogue.hidden) {
-      // Reveal the artwork, caption and speaker as a single unit.
-      await Promise.all([portrait.decode().catch(() => {}), document.fonts.ready]);
+      // 图和字体解码完成后再露出对话框；但最多等 600ms，
+      // 避免字体加载卡住时整段对话永远停在第一句（看起来像"对话被删掉了"）。
+      await Promise.race([
+        Promise.all([portrait.decode().catch(() => {}), document.fonts.ready]),
+        wait(600),
+      ]);
     }
     dialogue.hidden = false;
     if (restoreFocus || document.activeElement === office) {
@@ -267,13 +271,14 @@ async function advanceDialogue() {
   }
 }
 
-// 整个办公室都能点，不用精确点到对话框
+// 整个办公室都能点，不用精确点到对话框。
+// 不看 dialogue.hidden，只要对话还在进行就允许推进——万一对话框因故没显示，也不会卡死。
 office.addEventListener("click", () => {
-  if (dialogue.hidden) return;
+  if (!dialogueRunning || dialogueOver) return;
   advanceDialogue();
 });
 office.addEventListener("keydown", event => {
-  if (dialogue.hidden) return;
+  if (!dialogueRunning || dialogueOver) return;
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     advanceDialogue();
