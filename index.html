@@ -27,6 +27,9 @@ body.intro-active .app,body.intro-active .game-hud,body.intro-active .hotbar,bod
 .intro-overlay{position:fixed;inset:0;z-index:9999;background:#141e2e;transition:opacity .42s ease}
 .intro-overlay iframe{display:block;width:100%;height:100%;border:0;background:#141e2e}
 .intro-overlay.leaving{opacity:0;pointer-events:none}
+.intro-skip{position:fixed;right:16px;bottom:16px;z-index:2;display:none;padding:9px 15px;border:2px solid #7d2b1b;border-radius:6px;background:rgba(255,246,229,.94);color:#432210;font:600 13px/1 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:3px 3px 0 rgba(67,34,16,.25)}
+.intro-skip.show{display:block}
+.intro-skip:hover{background:#fff}
 </style>
 <link rel="stylesheet" href="assets/experience.css">
 <link rel="stylesheet" href="assets/adventure.css">
@@ -37,7 +40,8 @@ body.intro-active .app,body.intro-active .game-hud,body.intro-active .hotbar,bod
 </head>
 <body class="intro-active">
 <div class="intro-overlay" id="introOverlay">
-  <iframe id="introFrame" src="intro/index.html" title="港硕回忆录开场：加载、主菜单、创建形象与导师对话" allow="autoplay"></iframe>
+  <iframe id="introFrame" src="intro/index.html?v=2" title="港硕回忆录开场：加载、主菜单、创建形象与导师对话" allow="autoplay"></iframe>
+  <button class="intro-skip" id="introSkip" type="button">跳过开场，直接进街道</button>
 </div>
 <script>
 /* 开场只播一次：同一标签页内刷新不再重播 */
@@ -109,8 +113,8 @@ function applyIntroProfile(){
   const introName=String(profile.name||'').trim();
   if(introName)creator.name=introName;
   creator.gender=profile.avatar==='male'?'男性':'女性';
-  const home=String(profile.home||'').trim();
-  if(home)creator.dorm=home;
+  const dorm=String(profile.dorm||profile.home||'').trim();
+  if(dorm)creator.dorm=dorm;
   state.playerAppearance={gender:creator.gender,outfit:'daily',accessory:'none',tone:'normal',scale:1};
   const brand=document.querySelector('.brand');
   if(brand)brand.innerHTML=creator.name.slice(0,2)+'<br>港回忆录';
@@ -146,13 +150,14 @@ update();
 <script src="assets/adventure.js?v=26"></script>
 <script src="assets/experience.js?v=5"></script>
 <script>
-/* 开场最后一页（选择宿舍）点击后，收起开场浮层，露出街道 */
+/* 开场的最后一步（选择宿舍）完成后，收起浮层，露出街道 */
 (function(){
   var overlay = document.querySelector('#introOverlay');
   if (!overlay) return;
+  var frame = document.getElementById('introFrame');
+  var skip = document.getElementById('introSkip');
   var KEY = 'hong-kong-diary:intro-done';
   var closing = false;
-  var ready = false;
 
   function closeIntro(){
     if (closing) return;
@@ -166,14 +171,28 @@ update();
     }, 430);
   }
 
-  // 兜底：开场脚本若 12 秒内仍未就绪（例如被浏览器拦截），直接放行到街道
-  var guard = setTimeout(function(){ if (!ready) closeIntro(); }, 12000);
+  // 只认开场自己发来的「结束」信号，绝不按时间自动跳过，
+  // 否则会把办公室的对话和宿舍页一起吞掉。
+  function booted(){
+    try {
+      return !!(frame && frame.contentWindow && frame.contentWindow.__introBooted);
+    } catch (e) { return false; }
+  }
+  var poll = setInterval(function(){ if (booted()) clearInterval(poll); }, 400);
+
+  // 万一开场真的加载不出来，才给一个「跳过」按钮，仍然由玩家自己决定
+  var skipTimer = setTimeout(function(){
+    if (closing || booted()) return;
+    if (skip) skip.classList.add('show');
+  }, 20000);
+
+  if (skip) skip.addEventListener('click', closeIntro);
 
   window.addEventListener('message', function(event){
     var data = event.data;
     if (!data || typeof data !== 'object') return;
-    if (data.type === 'hk-intro-ready') { ready = true; clearTimeout(guard); return; }
-    if (data.type === 'hk-intro-done') { ready = true; clearTimeout(guard); closeIntro(); }
+    if (data.type === 'hk-intro-ready') { clearInterval(poll); return; }
+    if (data.type === 'hk-intro-done') { clearTimeout(skipTimer); closeIntro(); }
   });
 })();
 </script>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="港硕回忆录：一款可离线运行的香港生活像素叙事网页游戏。">
+<meta name="theme-color" content="#263d35">
+<link rel="icon" href="data:,">
+<title>港硕回忆录</title>
+<style>
+/* 本地离线字体回退，无需网络加载 */
+/* 2D 综合风格：像素地图 + 港式手绘场景 */
+:root{--ink:#23352f;--paper:#f7efdb;--green:#547969;--yellow:#e2b75f;--blue:#75a8a2}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#8fb6a6;image-rendering:auto}
+.app{grid-template-columns:78px 1fr}.rail{background:#263d35;border-right:4px solid #1b3028}.brand{width:54px;height:54px;border:2px solid #e8dab8;border-radius:7px;font-family:monospace;background:#315347}.navbtn{border-radius:5px}.navbtn.active{background:#efca78;color:#263d35}
+.main{background:#f7efdb}.map-screen{background:#c5d3b6}.map-screen:before{opacity:.32;background-image:linear-gradient(30deg,#739684 1px,transparent 1px),linear-gradient(150deg,#739684 1px,transparent 1px);background-size:38px 22px}
+.map-head h1{font-family:monospace;letter-spacing:.08em;text-shadow:3px 3px 0 #eef1d9}.map-head p{font-size:15px}.eyebrow{color:#547969}.status{border:3px solid #315347;border-radius:7px;box-shadow:5px 5px 0 rgba(49,83,71,.18);background:#f7efdb}.mapcanvas{top:125px;overflow:hidden;border:3px solid #315347;border-radius:8px;background:url('assets/thumbs/126.jpg') center/cover;box-shadow:8px 8px 0 rgba(49,83,71,.18)}.mapcanvas:after{content:"";position:absolute;inset:0;background:rgba(245,239,204,.16);box-shadow:inset 0 0 0 8px rgba(49,83,71,.08);pointer-events:none}.district{display:none}
+.place{width:132px;height:132px;border-radius:8px;border:3px solid #315347;background:#f7efdb;box-shadow:6px 6px 0 rgba(49,83,71,.38)}.place:hover{transform:translate(-2px,-4px);box-shadow:8px 10px 0 rgba(49,83,71,.38)}.place img{width:100%;height:100%;border-radius:4px;border:0;object-fit:cover;image-rendering:auto}.place:after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 24px rgba(49,83,71,.12);pointer-events:none}.place strong{bottom:-16px;left:50%;transform:translateX(-50%);border:2px solid #1b3028;border-radius:4px;background:#315347;font-family:monospace;padding:6px 10px}.place small{border:2px solid #315347;top:-13px;right:-13px;border-radius:4px;background:#efca78;color:#315347}
+.place[data-place="港岛"]{left:18%;top:35%}.place[data-place="九龙"]{left:45%;top:25%}.place[data-place="新界"]{right:12%;top:30%}.place[data-place="离岛"]{left:44%;bottom:7%}
+.story-screen{background:#263d35}.story-bg{filter:saturate(.82) contrast(.94)}.story-bg:after{background:linear-gradient(90deg,rgba(38,61,53,.84),rgba(38,61,53,.22) 68%,rgba(38,61,53,.05)),repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 4px)}.storypanel{border:3px solid #263d35;border-radius:8px;background:#f7efdb;box-shadow:8px 8px 0 rgba(23,42,35,.42)}.storypanel h2{font-family:monospace}.placechip{font-family:monospace}.choice{border:2px solid #7a927f;border-radius:5px}.choice:hover{background:#e9dfb9;border-color:#315347}.closebtn,.backmap{border-radius:5px}
+.panel-screen{background:#f7efdb}.sidepanel{background:#315347;border-right:4px solid #263d35}.sidepanel h2,.contentpanel h1{font-family:monospace}.invgrid{grid-template-columns:repeat(2,72px)}.item{border:2px solid rgba(247,239,219,.28);border-radius:6px;background:rgba(247,239,219,.06);aspect-ratio:1}.item img{border:2px solid #e4d3a4;border-radius:4px;width:88%;height:62%;image-rendering:auto}.quest{border:2px solid #bdc8b2;border-radius:6px;box-shadow:3px 3px 0 #dde3d1}.questicon{border-radius:3px}.tag{border-radius:3px;background:#e2e8d2}.journal{border:2px solid #d7d3b7;border-radius:7px}.toast{border:2px solid #e6d9b2;border-radius:5px;background:#315347}
+/* 新增：角色创建、导师导览与宿舍出生点 */
+.onboarding{position:fixed;z-index:100;inset:0;background:#dce7d8;display:grid;grid-template-columns:43% 57%;overflow:hidden}.onboarding.hidden{display:none}.creator-visual{position:relative;background:url('assets/微信图片_20261126093331_119_1244.webp') center/cover}.creator-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(30,54,46,.1),rgba(30,54,46,.7)),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px)}.character-preview{position:absolute;z-index:2;left:50%;bottom:8%;width:210px;height:330px;transform:translateX(-50%);border:4px solid #263d35;border-radius:12px;background:#f7efdb;box-shadow:10px 10px 0 rgba(38,61,53,.35);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden}.preview-sky{position:absolute;inset:0 0 55%;background:#9fbdb1}.preview-avatar{position:relative;z-index:2;width:130px;height:230px;margin-bottom:18px}.avatar-head{position:absolute;top:20px;left:43px;width:44px;height:50px;border-radius:42% 42% 46% 46%;background:#e2b18e;border:3px solid #263d35}.avatar-hair{position:absolute;top:10px;left:36px;width:58px;height:40px;border-radius:25px 25px 10px 10px;background:#3a3028;border:3px solid #263d35}.avatar-body{position:absolute;left:25px;top:68px;width:80px;height:120px;border:3px solid #263d35;border-radius:18px 18px 8px 8px}.preview-avatar[data-clothes="校园衫"] .avatar-body{background:#efca78}.preview-avatar[data-clothes="运动服"] .avatar-body{background:#75a8a2}.preview-avatar[data-clothes="礼服"] .avatar-body{background:#a76578}.preview-avatar[data-clothes="休闲外套"] .avatar-body{background:#718d67}.creator-panel{padding:34px clamp(28px,5vw,70px);background:#f7efdb;overflow:auto}.creator-kicker{font-family:monospace;font-size:12px;letter-spacing:.16em;color:#547969}.creator-panel h1{font-family:monospace;font-size:40px;margin:8px 0 4px}.creator-panel>p{color:#718078;margin:0 0 20px}.create-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field label,.feature label{display:block;font-size:12px;font-weight:800;margin-bottom:7px}.field input{width:100%;height:48px;border:2px solid #b9c2ad;border-radius:6px;background:#fffdf5;padding:0 12px;font-size:16px}.option-row{display:flex;gap:8px}.option-row button,.chip-row button{border:2px solid #b9c2ad;background:#fffdf5;border-radius:6px;padding:10px 12px;cursor:pointer}.option-row button.selected,.chip-row button.selected{border-color:#315347;background:#efca78;color:#263d35}.feature{grid-column:1/-1}.chip-row{display:flex;flex-wrap:wrap;gap:8px}.stat-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.stat-preview div{border:2px solid #bdc8b2;border-radius:6px;background:#edf0df;padding:9px}.stat-preview b{display:block;font-family:monospace;font-size:19px}.stat-preview span{font-size:11px;color:#718078}.primary-btn{width:100%;height:52px;border:3px solid #263d35;border-radius:7px;background:#315347;color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:5px 5px 0 #d1b86e}.guide-overlay{position:fixed;z-index:110;inset:0;background:rgba(24,43,38,.76);display:none;align-items:center;justify-content:center}.guide-overlay.active{display:flex}.guide-stage{width:min(900px,90vw);height:min(580px,78vh);border:4px solid #263d35;border-radius:10px;overflow:hidden;position:relative;background:url('assets/微信图片_20261126093331_119_1244.webp') center/cover;box-shadow:12px 12px 0 rgba(20,34,29,.45)}.guide-stage:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(28,49,42,.58),transparent 55%)}.npc{position:absolute;z-index:2;right:13%;bottom:12%;width:170px;height:250px}.npc-head{position:absolute;top:28px;left:57px;width:56px;height:62px;border:4px solid #263d35;border-radius:45% 45% 42% 42%;background:#d7a17d}.npc-hair{position:absolute;z-index:2;top:16px;left:48px;width:74px;height:48px;border:4px solid #263d35;border-radius:50% 50% 12px 12px;background:#c3b3dc}.npc-body{position:absolute;top:88px;left:34px;width:102px;height:145px;border:4px solid #263d35;border-radius:24px 24px 8px 8px;background:#b3c7a2}.staff{position:absolute;z-index:3;right:-20px;top:72px;width:10px;height:150px;background:#efca78;border:3px solid #263d35;border-radius:8px}.staff:before{content:"✦";position:absolute;top:-34px;left:-17px;width:38px;height:38px;border:3px solid #263d35;border-radius:50%;background:#f7efdb;color:#b88b39;display:grid;place-items:center}.dialogue{position:absolute;z-index:4;left:24px;right:24px;bottom:24px;border:3px solid #263d35;border-radius:8px;background:#f7efdb;padding:16px 18px;box-shadow:7px 7px 0 rgba(38,61,53,.35)}.dialogue .npc-name{font-family:monospace;font-size:12px;color:#547969}.dialogue p{min-height:48px;line-height:1.7;margin:6px 0 12px}.dialogue button{float:right;border:2px solid #263d35;border-radius:5px;background:#315347;color:#fff;padding:8px 14px;cursor:pointer}.dorm-overlay{position:fixed;z-index:105;inset:0;background:rgba(35,53,47,.83);display:none;align-items:center;justify-content:center}.dorm-overlay.active{display:flex}.dorm-panel{width:min(980px,92vw);background:#f7efdb;border:4px solid #263d35;border-radius:10px;padding:26px;box-shadow:12px 12px 0 rgba(18,31,26,.45)}.dorm-panel h2{font-family:monospace;margin:0 0 4px}.dorm-panel>p{color:#718078;margin-top:0}.dorm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.dorm-card{border:3px solid #bdc8b2;border-radius:7px;background:#fffdf5;padding:10px;text-align:left;cursor:pointer}.dorm-card.selected{border-color:#315347;background:#e7e0b7;box-shadow:5px 5px 0 #d1b86e}.dorm-card img{width:100%;height:115px;object-fit:cover;border:2px solid #263d35;border-radius:4px}.dorm-card strong{display:block;margin:8px 0 3px}.dorm-card small{color:#718078}.hotspot{position:absolute;z-index:6;width:auto;min-width:92px;height:42px;border:2px solid #263d35;border-radius:5px;background:#f7efdb;color:#263d35;box-shadow:4px 4px 0 rgba(49,83,71,.28);font-size:11px;font-weight:800;cursor:pointer}.hotspot:before{content:"";position:absolute;left:50%;top:-12px;width:8px;height:8px;border:2px solid #263d35;border-radius:50%;background:#efca78;transform:translateX(-50%)}.hotspot:hover{background:#efca78}.hotspot[data-locked="true"]{opacity:.58}.birth-marker{position:absolute;z-index:7;width:38px;height:38px;border:3px solid #263d35;border-radius:50%;background:#efca78;display:grid;place-items:center;font-size:18px;left:var(--x);top:var(--y);box-shadow:4px 4px 0 rgba(49,83,71,.28)}
+@media(max-width:760px){.app{grid-template-columns:64px 1fr}.mapcanvas{top:135px}.place{width:96px;height:96px}.place strong{font-size:9px}.invgrid{grid-template-columns:repeat(2,58px)}.storypanel{border-width:2px}.onboarding{grid-template-columns:1fr}.creator-visual{display:none}.creator-panel{padding:22px}.create-grid{grid-template-columns:1fr}.dorm-grid{grid-template-columns:1fr 1fr}.guide-stage{height:70vh}.npc{right:4%;transform:scale(.78);transform-origin:bottom}.hotspot{min-width:74px;font-size:9px}.stat-preview{grid-template-columns:repeat(3,1fr)}}
+/* 开场（唐倩茜「首页与导图」）作为整个游戏的第一个界面 */
+body.intro-active{overflow:hidden}
+body.intro-active .app,body.intro-active .game-hud,body.intro-active .hotbar,body.intro-active .toast{visibility:hidden}
+.intro-overlay{position:fixed;inset:0;z-index:9999;background:#141e2e;transition:opacity .42s ease}
+.intro-overlay iframe{display:block;width:100%;height:100%;border:0;background:#141e2e}
+.intro-overlay.leaving{opacity:0;pointer-events:none}
+.intro-skip{position:fixed;right:16px;bottom:16px;z-index:2;display:none;padding:9px 15px;border:2px solid #7d2b1b;border-radius:6px;background:rgba(255,246,229,.94);color:#432210;font:600 13px/1 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:3px 3px 0 rgba(67,34,16,.25)}
+.intro-skip.show{display:block}
+.intro-skip:hover{background:#fff}
+</style>
+<link rel="stylesheet" href="assets/experience.css">
+<link rel="stylesheet" href="assets/adventure.css">
+<link rel="stylesheet" href="assets/story.css">
+<link rel="stylesheet" href="assets/character.css">
+<link rel="stylesheet" href="assets/world.css?v=7">
+<link rel="stylesheet" href="assets/room.css?v=1">
+</head>
+<body class="intro-active">
+<div class="intro-overlay" id="introOverlay">
+  <iframe id="introFrame" src="intro/index.html?v=2" title="港硕回忆录开场：加载、主菜单、创建形象与导师对话" allow="autoplay"></iframe>
+  <button class="intro-skip" id="introSkip" type="button">跳过开场，直接进街道</button>
+</div>
+<script>
+/* 开场只播一次：同一标签页内刷新不再重播 */
+(function(){
+  var done = false;
+  try { done = sessionStorage.getItem('hong-kong-diary:intro-done') === '1'; } catch (e) {}
+  if (done) {
+    var o = document.querySelector('#introOverlay');
+    if (o) o.remove();
+    document.body.classList.remove('intro-active');
+  }
+})();
+</script>
+<div class="app">
+<aside class="rail"><div class="brand">香<br>港回忆录</div><nav class="railnav">
+<button class="navbtn active" data-screen="map"><span>⌖</span><span>地图</span></button>
+<button class="navbtn" data-screen="bag"><span>▣</span><span>背包</span></button>
+<button class="navbtn" data-screen="quests"><span>✓</span><span>任务</span></button>
+<button class="navbtn" data-screen="journal"><span>◫</span><span>日记</span></button>
+</nav><div class="railbottom">DAY 01<br>9月1日</div></aside>
+<main class="main">
+<section class="screen map-screen active" id="map"><header class="map-head"><div class="eyebrow">HONG KONG · FALL SEMESTER</div><h1>香港，九月。</h1><p>沿街区前行，靠近感叹号触发事件；点「返回上层」可随时打开香港地图。</p></header>
+<div class="status"><div class="meter">体力<b id="energy">100%</b></div><div class="meter">港币<b id="money">¥ 1,500</b></div><div class="meter">学分线索<b id="clues">0</b></div></div>
+<div class="mapcanvas"><div class="district d1"></div><div class="district d2"></div><div class="district d3"></div><div class="district d4"></div>
+<button class="place" data-place="港岛"><img src="assets/微信图片_20261126093323_109_1244.webp"><small>1</small><strong>港岛 · 中环</strong></button>
+<button class="place" data-place="九龙"><img src="assets/微信图片_20261126093331_118_1244.webp"><small>2</small><strong>九龙 · 旺角</strong></button>
+<button class="place" data-place="新界"><img src="assets/微信图片_20261126093331_125_1244.webp"><small>3</small><strong>新界 · 大埔</strong></button>
+<button class="place" data-place="离岛" id="island"><img src="assets/微信图片_20261126093338_131_1244.png"><small>4</small><strong>离岛 · 南丫岛</strong></button>
+</div></section>
+<section class="screen story-screen" id="story"><button class="backmap" id="backmap">← 返回地图</button><div class="story-bg" id="storybg"></div><article class="storypanel"><div class="storytop"><span class="placechip" id="placechip"></span><button class="closebtn" id="closeStory">×</button></div><h2 id="storytitle"></h2><p id="storytext"></p><div class="choices" id="choices"></div></article></section>
+<section class="screen panel-screen" id="bag"><div class="panelshell"><aside class="sidepanel"><h2>背包 / Inventory</h2><div class="invgrid" id="invgrid"></div></aside><div class="contentpanel"><h1>随身物品</h1><div class="journal" id="bagText">此刻，你的背包还很轻。收集四张港岛地图碎片与一张八达通，即将开启真正的香港回忆。</div></div></div></section>
+<section class="screen panel-screen" id="quests"><div class="panelshell"><aside class="sidepanel"><h2>任务状态</h2><div class="journal" style="background:transparent;color:#d6dfdc;border:0;padding:0;font-size:13px">完成地点任务，收集线索；选择影响体力、口袋和结局。</div></aside><div class="contentpanel"><h1>今日任务链</h1><div class="questlist" id="questlist"></div></div></div></section>
+<section class="screen panel-screen" id="journal"><div class="panelshell"><aside class="sidepanel"><h2>回忆日记</h2><div style="font-size:13px;color:#bdcdc9">9 月 · 港硕生活<br><br><b id="dayCount">第 1 页</b></div></aside><div class="contentpanel"><div id="journalNormal"><h1>香港日志</h1><div class="journal" id="journalText">2026年9月1日，阴。</div></div><div class="ending" id="ending"><div class="endingmark">END</div><h1 id="endingTitle">属于我的香港</h1><p id="endingText"></p><button class="choice" onclick="location.reload()" style="max-width:180px;margin:auto;text-align:center">重新开始回忆</button></div></div></div></section>
+</main></div>
+<div class="game-hud"><div class="hud-calendar"><span class="hud-icon">▦</span><span class="hud-date"><b>9月1日 · 周一</b><small>初秋 · 08:00</small></span></div><div class="hud-wallet"><span class="hud-icon">＄</span><b id="hudMoney">HK$ 1,500</b></div></div>
+<div class="hotbar" id="hotbar" aria-label="12格快捷物品栏"></div>
+<div class="toast" id="toast"></div>
+<script src="assets/meta.js"></script>
+<script>
+const ASSET = n => `assets/${window.ASSETS.find(a=>a.n===String(n)).file}`;
+</script>
+<script>
+const places={
+'港岛':{bg:'assets/微信图片_20261126093323_115_1244.webp',title:'港岛电车站街景',text:'蓝天下的叮叮车穿过中环街巷。阿凯在便利店门口等你，手里拿着一张皱了的地铁图。',choices:[['跟阿凯坐巴士','听一听港岛通勤建议',7,-20],['步行探索街巷','省下车费，但消耗更多体力',12,-10]]},
+'九龙':{bg:'assets/微信图片_20261126093323_116_1244.webp',title:'旺角霓虹夜街',text:'蓝紫夜色中的密集招牌亮起。你需要找一顿晚饭，也确认下个月重要的开学日程。',choices:[['钻进夜市食肆','点一份简单的小食，认识新朋友',8,-35],['逛街寻找便利店','节省开支，顺便收集地铁信息',5,-12]]},
+'新界':{bg:'assets/微信图片_20261126093331_119_1244.webp',title:'新界校园绿地',text:'金色拱门与草坪环绕着虚构的港硕校园。图书馆灯光仍亮着，选课准备还差最后一步。',choices:[['立刻去图书馆','整理资料并完成选课准备',10,-15],['沿着山径散步','让思绪慢下来，记录自然回忆',4,-5]]},
+'离岛':{bg:'assets/微信图片_20261126093331_121_1244.webp',title:'离岛沙滩',text:'碧海白沙与彩色小屋在夕光中安静排列。渡轮渐行渐远，港硕生活像一张等待填写的地图。',choices:[['登上山间小径','用一整天换取离岛线索',18,-60],['在码头喝咖啡','休息片刻，整理今天的日记',8,-25]]}
+};
+const items=['八达通卡','港岛地图','地铁路线图','行李标签','相机胶片','新生手册'];let state={energy:100,money:1500,clues:0,visited:[],done:{},journal:'2026年9月1日，阴。\n抵达香港，雨后的街道像一张新地图。'};
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.querySelector('#'+id).classList.add('active');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.screen===id))}
+document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
+document.querySelectorAll('.place').forEach(p=>p.onclick=()=>openPlace(p.dataset.place));
+function openPlace(name){const d=places[name];document.querySelector('#storybg').style.backgroundImage=`url('${d.bg}')`;document.querySelector('#placechip').textContent='LOCATION · '+name;document.querySelector('#storytitle').textContent=d.title;document.querySelector('#storytext').textContent=d.text;const box=document.querySelector('#choices');box.innerHTML='';d.choices.forEach((c,i)=>{const b=document.createElement('button');b.className='choice';b.innerHTML=`<strong>${c[0]}</strong><small>${c[1]}</small>`;b.onclick=()=>choose(name,i,c);box.appendChild(b)});showScreen('story')}
+function choose(name,i,c){if(state.done[name]){toast('这里的回忆已记录在日记中');return}state.done[name]=true;state.visited.push(name);state.clues++;state.energy=Math.max(0,state.energy-c[2]);state.money=Math.max(0,state.money-c[3]);state.journal+=`\n\n${name}｜${places[name].title}\n选择了“${c[0]}”。${c[1]}。`;document.querySelectorAll('.place').forEach(p=>{if(p.dataset.place===name)p.classList.add('locked')});update();toast(`${name}线索已收集 +1`);setTimeout(()=>showScreen('map'),350);if(state.clues===4)setTimeout(()=>ending(),900)}
+function update(){document.querySelector('#energy').textContent=state.energy+'%';document.querySelector('#money').textContent='¥ '+state.money.toLocaleString();document.querySelector('#clues').textContent=state.clues;document.querySelector('#journalText').textContent=state.journal;document.querySelector('#dayCount').textContent='第 '+Math.min(state.clues+1,19)+' 页';renderBag();renderQuests()}
+function renderBag(){const g=document.querySelector('#invgrid');g.innerHTML='';items.forEach((n,i)=>{const el=document.createElement('div');el.className='item '+(i<=state.clues?'':'locked');const assetIds=[127,128,129,130,131,127];el.innerHTML=`<img src="assets/微信图片_20261126093338_${assetIds[i]}_1244.${assetIds[i]===131?'png':'webp'}"><span>${n}</span>`;g.appendChild(el)})}
+function renderQuests(){const q=[['抵达港岛','完成地铁与街区探索','港岛'],['寻找九龙夜市','收集最真实的日常记忆','九龙'],['整理新界生活','确定学业与休闲节奏','新界'],['完成离岛远行','给港硕生活留下注脚','离岛']];const e=document.querySelector('#questlist');e.innerHTML='';q.forEach(v=>{const done=state.done[v[2]];e.innerHTML+=`<div class="quest ${done?'done':''}"><div class="questicon">${done?'✓':'·'}</div><div><strong>${v[0]}</strong><small>${v[1]}</small></div><span class="tag">${done?'已完成':'进行中'}</span></div>`})}
+function ending(){showScreen('journal');document.querySelector('#journalNormal').style.display='none';document.querySelector('#ending').classList.add('active');let title=state.energy>70?'生活考察者':'香港记忆家';let text=state.energy>70?'你用步行丈量了港岛，用地铁串起了九龙，用海风安放了新界和离岛。港硕生活，终于从地图变成了你的日常。':'你在繁忙与休闲之间反复选择。疲惫与行李都成为记录的一部分，这一年也许不会完美，却真实地属于你。';document.querySelector('#endingTitle').textContent=title;document.querySelector('#endingText').textContent=text}
+function toast(t){const x=document.querySelector('#toast');x.textContent=t;x.classList.add('show');clearTimeout(x.timer);x.timer=setTimeout(()=>x.classList.remove('show'),1800)}
+document.querySelector('#backmap').onclick=()=>showScreen('map');document.querySelector('#closeStory').onclick=()=>showScreen('map');
+
+const creator={gender:'女性',traits:[],clothes:'日常校园',dorm:'港大太古堂',bonus:'社交',name:'林同学',stats:{social:62,study:62,explore:62,energy:100}};
+
+/* 开场（唐倩茜「首页与导图」）在最后一页点击屏幕后，把姓名与性别带进街道 */
+function applyIntroProfile(){
+  let profile=null;
+  try{profile=JSON.parse(localStorage.getItem('hong-kong-diary:character')||'null');}catch(e){profile=null;}
+  if(!profile)return;
+  const introName=String(profile.name||'').trim();
+  if(introName)creator.name=introName;
+  creator.gender=profile.avatar==='male'?'男性':'女性';
+  const dorm=String(profile.dorm||profile.home||'').trim();
+  if(dorm)creator.dorm=dorm;
+  state.playerAppearance={gender:creator.gender,outfit:'daily',accessory:'none',tone:'normal',scale:1};
+  const brand=document.querySelector('.brand');
+  if(brand)brand.innerHTML=creator.name.slice(0,2)+'<br>港回忆录';
+  state.journal='9月1日，晴。\n'+creator.name+'（'+creator.gender+'）拎着行李走进香港的街道，口袋里是导师给的港硕手帐。';
+  update();
+}
+window.applyIntroProfile=applyIntroProfile;
+applyIntroProfile();
+
+const mapPoints=[
+ ['港大校门','港岛',18,18,'assets/微信图片_20261126093323_112_1244.webp','与校友打招呼，社交+8'],
+ ['叮叮车站','港岛',32,62,'assets/微信图片_20261126093323_115_1244.webp','乘车换区，消耗港币'],
+ ['摩天轮广场','港岛',53,20,'assets/微信图片_20261126093331_118_1244.webp','俯瞰维港，探索+8'],
+ ['卑利街Bakehouse','港岛',68,55,'assets/微信图片_20261126093338_130_1244.webp','购买蛋挞，体力+10'],
+ ['太平山缆车','港岛',78,25,'assets/微信图片_20261126093331_123_1244.webp','黄昏观景，社交或探索任务'],
+ ['霓虹夜市','九龙',26,44,'assets/微信图片_20261126093331_120_1244.webp','夜市美食任务'],
+ ['庙宇庭院','九龙',51,66,'assets/微信图片_20261126093323_113_1244.webp','参拜祈福，学习线索'],
+ ['故宫博物馆','九龙',67,37,'assets/微信图片_20261126093338_128_1244.webp','参观展览，学习+12'],
+ ['星光大道','九龙',81,64,'assets/微信图片_20261126093338_129_1244.webp','海滨散步，探索+6'],
+ ['慈山寺','新界',38,22,'assets/微信图片_20261126093323_109_1244.webp','登山祈福，体力与学习'],
+ ['校园绿地','新界',62,48,'assets/微信图片_20261126093331_119_1244.webp','参加讲座，学习+10'],
+ ['香港手绘地图亭','新界',82,67,'assets/微信图片_20261126093331_126_1244.jpg','解锁全港传送点'],
+ ['离岛沙滩','离岛',24,71,'assets/微信图片_20261126093331_121_1244.webp','游泳休闲，体力+12'],
+ ['山径观海','离岛',62,72,'assets/微信图片_20261126093323_117_1244.webp','行山探索，探索+12'],
+ ['喷泉广场','离岛',82,42,'assets/微信图片_20261126093338_127_1244.webp','休憩并与新朋友会面']
+];
+const mapCanvas=document.querySelector('.mapcanvas');mapPoints.forEach((p,i)=>{const b=document.createElement('button');b.className='hotspot';b.style.left=p[2]+'%';b.style.top=p[3]+'%';b.dataset.title=p[0];b.dataset.region=p[1];b.dataset.desc=p[5];b.dataset.bg=p[4];b.textContent=p[0];b.onclick=()=>openHotspot(b);mapCanvas.appendChild(b)});
+function openHotspot(btn){const title=btn.dataset.title,desc=btn.dataset.desc,bg=btn.dataset.bg,region=btn.dataset.region;document.querySelector('#storybg').style.backgroundImage=`url('${bg}')`;document.querySelector('#placechip').textContent=`MAP POINT · ${region}`;document.querySelector('#storytitle').textContent=title;document.querySelector('#storytext').textContent=desc+'。当前角色：'+creator.name+'，宿舍：'+creator.dorm+'。';const box=document.querySelector('#choices');box.innerHTML='';[['停留互动','记录回忆并获得线索',4,-15],['继续探索','消耗更少港币，保存体力',3,-5]].forEach(c=>{const el=document.createElement('button');el.className='choice';el.innerHTML=`<strong>${c[0]}</strong><small>${c[1]}</small>`;el.onclick=()=>{if(!state.done['点:'+title]){state.done['点:'+title]=true;state.clues++;state.energy=Math.max(0,state.energy-c[2]);state.money=Math.max(0,state.money-c[3]);state.journal+=`\n\n${title}｜${region}\n${desc}。`;update();toast(title+' 已记录')}showScreen('map')};box.appendChild(el)});showScreen('story')}
+update();
+</script>
+<script src="assets/room.js?v=2"></script>
+<script src="assets/story.js?v=2"></script>
+<script src="assets/adventure.js?v=26"></script>
+<script src="assets/experience.js?v=5"></script>
+<script>
+/* 开场的最后一步（选择宿舍）完成后，收起浮层，露出街道 */
+(function(){
+  var overlay = document.querySelector('#introOverlay');
+  if (!overlay) return;
+  var frame = document.getElementById('introFrame');
+  var skip = document.getElementById('introSkip');
+  var KEY = 'hong-kong-diary:intro-done';
+  var closing = false;
+
+  function closeIntro(){
+    if (closing) return;
+    closing = true;
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    if (typeof window.applyIntroProfile === 'function') window.applyIntroProfile();
+    overlay.classList.add('leaving');
+    setTimeout(function(){
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.body.classList.remove('intro-active');
+    }, 430);
+  }
+
+  // 只认开场自己发来的「结束」信号，绝不按时间自动跳过，
+  // 否则会把办公室的对话和宿舍页一起吞掉。
+  function booted(){
+    try {
+      return !!(frame && frame.contentWindow && frame.contentWindow.__introBooted);
+    } catch (e) { return false; }
+  }
+  var poll = setInterval(function(){ if (booted()) clearInterval(poll); }, 400);
+
+  // 万一开场真的加载不出来，才给一个「跳过」按钮，仍然由玩家自己决定
+  var skipTimer = setTimeout(function(){
+    if (closing || booted()) return;
+    if (skip) skip.classList.add('show');
+  }, 20000);
+
+  if (skip) skip.addEventListener('click', closeIntro);
+
+  window.addEventListener('message', function(event){
+    var data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'hk-intro-ready') { clearInterval(poll); return; }
+    if (data.type === 'hk-intro-done') { clearTimeout(skipTimer); closeIntro(); }
+  });
+})();
+</script>
+</body></html>

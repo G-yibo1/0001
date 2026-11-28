@@ -17,20 +17,20 @@
     .dorm-enter-hint {
       position: absolute;
       left: 50%;
-      bottom: 9%;
+      bottom: 4.2%;
       transform: translateX(-50%);
       display: flex;
       align-items: center;
       gap: .6em;
-      padding: .62em 1.1em;
-      border: 2px solid rgba(67, 34, 16, .45);
+      padding: .5em 1em;
+      border: 2px solid rgba(67, 34, 16, .35);
       border-radius: 6px;
-      background: rgba(255, 246, 229, .88);
+      background: rgba(255, 246, 229, .82);
       color: #432210;
       font-family: system-ui, "Microsoft YaHei", sans-serif;
-      font-size: clamp(13px, 1.5vw, 17px);
+      font-size: clamp(11px, 1.25vw, 15px);
       letter-spacing: .08em;
-      box-shadow: 3px 3px 0 rgba(67, 34, 16, .22);
+      box-shadow: 3px 3px 0 rgba(67, 34, 16, .18);
       animation: dormHintPulse 1.9s ease-in-out infinite;
       pointer-events: none;
     }
@@ -41,12 +41,109 @@
     @media (prefers-reduced-motion: reduce) {
       .dorm-enter-hint { animation: none; }
     }
+
+    /* 宿舍页内容：三处宿舍可选，选中后进街道 */
+    .dorm-body {
+      position: absolute;
+      inset: 31.5% 21.6% 20.4% 21.8%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.3cqw;
+    }
+    .dorm-lead {
+      margin: 0;
+      font-size: 1.62cqw;
+      line-height: 1.45;
+      color: #8a5a34;
+      text-align: center;
+    }
+    .dorm-cards {
+      display: flex;
+      gap: 1.1cqw;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .dorm-card {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .45cqw;
+      padding: .9cqw .7cqw;
+      border: .22cqw solid #b8713f;
+      border-radius: .75cqw;
+      background: #fff8e8;
+      color: #432210;
+      font-family: inherit;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 .42cqw 0 rgba(120, 66, 30, .2);
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .dorm-card:hover { transform: translateY(-.35cqw); box-shadow: 0 .7cqw 0 rgba(120, 66, 30, .22); }
+    .dorm-card[aria-pressed="true"] {
+      border-color: #c34c30;
+      background: #ffefd2;
+      transform: translateY(-.5cqw);
+      box-shadow: 0 .78cqw 0 rgba(150, 60, 30, .26), 0 0 0 .18cqw rgba(195, 76, 48, .28);
+    }
+    .dorm-card:focus-visible { outline: .2cqw solid #c34c30; outline-offset: .2cqw; }
+    .dorm-mark {
+      position: absolute;
+      top: .55cqw;
+      left: .65cqw;
+      display: grid;
+      place-items: center;
+      width: 2.1cqw;
+      height: 2.1cqw;
+      border-radius: 50%;
+      background: #ecd6b0;
+      color: #7a4a25;
+      font-size: 1.15cqw;
+      font-weight: 700;
+      transition: background .16s ease, color .16s ease;
+    }
+    .dorm-card[aria-pressed="true"] .dorm-mark { background: #c34c30; color: #fff3dd; }
+    .dorm-card strong { font-size: 1.95cqw; line-height: 1.15; letter-spacing: .01em; }
+    .dorm-card small { font-size: 1.35cqw; color: #8a5a34; }
+    .dorm-card em { font-style: normal; font-size: 1.25cqw; line-height: 1.3; color: #a4703f; }
+    .dorm-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1cqw;
+      font-size: 1.45cqw;
+      color: #7a4a25;
+    }
+    .dorm-picked b { color: #c34c30; font-size: 1.55cqw; }
+    .dorm-enter {
+      border: .22cqw solid #7d2b1b;
+      border-radius: .6cqw;
+      padding: .62cqw 1.5cqw;
+      background: linear-gradient(#c34c30, #a93723);
+      color: #fff3dd;
+      font-family: inherit;
+      font-size: 1.55cqw;
+      font-weight: 700;
+      letter-spacing: .08em;
+      cursor: pointer;
+      box-shadow: 0 .38cqw 0 #7d2b1b;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .dorm-enter:active { transform: translateY(.28cqw); box-shadow: 0 .1cqw 0 #7d2b1b; }
+    @media (max-width: 720px) {
+      .dorm-body { inset: 30% 20% 19% 20%; gap: 1.6cqw; }
+      .dorm-card em { display: none; }
+    }
   </style>
   <script defer src="./portraits.js"></script>
   <script defer src="./hud.js"></script>
-  <script defer src="./office.js"></script>
+  <script defer src="./office.js?v=2"></script>
   <script defer src="./opening.js"></script>
-  <script defer src="./scenes.js"></script>
+  <script defer src="./scenes.js?v=2"></script>
   <script defer src="./cursor.js"></script>
 </head>
 <body>
@@ -113,7 +210,34 @@
       <img class="scene-art" src="./assets/character-creation-no-title.png" alt="">
       <div class="dorm-panel" aria-hidden="true"></div>
       <h1 id="dorm-heading" tabindex="-1">选择宿舍</h1>
-      <div class="dorm-enter-hint" aria-hidden="true"><span>点击屏幕，走进香港的街道</span><i>→</i></div>
+      <div class="dorm-body">
+        <p class="dorm-lead">Mr. 马说，拿着 offer 去选宿舍就好。挑一处住下，港硕的这一年就开始了。</p>
+        <div class="dorm-cards" role="group" aria-label="宿舍">
+          <button class="dorm-card" type="button" data-dorm="港大太古堂" aria-pressed="true">
+            <span class="dorm-mark">A</span>
+            <strong>港大太古堂</strong>
+            <small>港岛西 · 薄扶林道</small>
+            <em>海景走廊，步行 8 分钟到校</em>
+          </button>
+          <button class="dorm-card" type="button" data-dorm="港大圣约翰学院" aria-pressed="false">
+            <span class="dorm-mark">B</span>
+            <strong>港大圣约翰学院</strong>
+            <small>港岛 · 薄扶林</small>
+            <em>老牌舍堂，晚饭后还有糖水</em>
+          </button>
+          <button class="dorm-card" type="button" data-dorm="红磡学生宿舍" aria-pressed="false">
+            <span class="dorm-mark">C</span>
+            <strong>红磡学生宿舍</strong>
+            <small>九龙 · 红磡</small>
+            <em>过海十分钟，楼下就是夜市</em>
+          </button>
+        </div>
+        <div class="dorm-foot">
+          <span class="dorm-picked">已选：<b id="dorm-picked">港大太古堂</b></span>
+          <button class="dorm-enter" id="dorm-enter" type="button">推门进去 →</button>
+        </div>
+      </div>
+      <div class="dorm-enter-hint" aria-hidden="true"><span>点屏幕任意处也能进去</span><i>→</i></div>
     </section>
 
     <section id="overview-scene" class="scene map-scene" aria-labelledby="overview-heading" hidden>

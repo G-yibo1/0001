@@ -138,14 +138,22 @@ const passingFrame = 4;
 let nextBeat = 0;
 let playerName;
 let finishDialogue;
+let advancing = false;
+let dialogueRunning = false;
+let dialogueOver = false;
+let reactionTimer = 0;
 
-async function showReaction(speaker, icon) {
+// 表情气泡：只在角色头顶飘一下，不打断台词框，也不占一次点击
+function showReaction(speaker, icon) {
   const bubble = reactionBubbles[speaker];
+  if (!bubble || !icons[icon]) return;
   bubble.src = icons[icon].src;
   bubble.alt = reactionLabels[icon];
   bubble.hidden = false;
-  await wait(reactionDuration);
-  bubble.hidden = true;
+  clearTimeout(bubble.reactionTimer);
+  bubble.reactionTimer = setTimeout(() => {
+    bubble.hidden = true;
+  }, reactionDuration);
 }
 
 function placePlayer(feet, height) {
@@ -214,48 +222,76 @@ async function leaveOffice() {
 }
 
 async function advanceDialogue() {
-  let beat = script[nextBeat++];
-  const restoreFocus = document.activeElement === advanceButton;
-  if (!beat || !beat.line) dialogue.hidden = true;
+  // 一次点击只吃掉一句，连点也不会把台词吞掉
+  if (advancing || dialogueOver || !dialogueRunning) return;
+  clearTimeout(reactionTimer);
+  advancing = true;
+  try {
+    const beat = script[nextBeat];
+    const restoreFocus = document.activeElement === advanceButton;
 
-  while (beat && !beat.line) {
-    await showReaction(beat.speaker, beat.reaction);
-    beat = script[nextBeat++];
-  }
+    if (!beat) {
+      dialogueOver = true;
+      dialogueRunning = false;
+      dialogue.hidden = true;
+      office.focus({ preventScroll: true });
+      finishDialogue();
+      return;
+    }
 
-  if (!beat) {
-    office.focus({ preventScroll: true });
-    finishDialogue();
-    return;
-  }
+    nextBeat += 1;
 
-  const speakerName = beat.speaker === "teacher" ? "Mr. 马" : playerName;
-  nameplate.textContent = speakerName;
-  nameplate.style.setProperty("--speaker-fit", 20 / Array.from(speakerName).length + "cqw");
-  portrait.src = portraits[beat.speaker].src;
-  portrait.alt = speakerName + "的半身像";
-  line.textContent = beat.line;
-  if (dialogue.hidden) {
-    // Reveal the artwork, caption and speaker as a single unit.
-    await Promise.all([portrait.decode().catch(() => {}), document.fonts.ready]);
-  }
-  dialogue.hidden = false;
-  if (restoreFocus || document.activeElement === office) {
-    advanceButton.focus({ preventScroll: true });
+    // 纯表情节拍：台词框保持原样，头顶冒一个气泡，稍后自动接下一句
+    if (!beat.line) {
+      if (beat.reaction) showReaction(beat.speaker, beat.reaction);
+      reactionTimer = setTimeout(advanceDialogue, reactionDuration);
+      return;
+    }
+
+    const speakerName = beat.speaker === "teacher" ? "Mr. 马" : playerName;
+    nameplate.textContent = speakerName;
+    nameplate.style.setProperty("--speaker-fit", 20 / Array.from(speakerName).length + "cqw");
+    portrait.src = portraits[beat.speaker].src;
+    portrait.alt = speakerName + "的半身像";
+    line.textContent = beat.line;
+    if (dialogue.hidden) {
+      // Reveal the artwork, caption and speaker as a single unit.
+      await Promise.all([portrait.decode().catch(() => {}), document.fonts.ready]);
+    }
+    dialogue.hidden = false;
+    if (restoreFocus || document.activeElement === office) {
+      advanceButton.focus({ preventScroll: true });
+    }
+  } finally {
+    advancing = false;
   }
 }
 
-advanceButton.addEventListener("click", () => {
-  if (!dialogue.hidden) advanceDialogue();
+// 整个办公室都能点，不用精确点到对话框
+office.addEventListener("click", () => {
+  if (dialogue.hidden) return;
+  advanceDialogue();
+});
+office.addEventListener("keydown", event => {
+  if (dialogue.hidden) return;
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    advanceDialogue();
+  }
 });
 
 async function playOffice(name) {
   playerName = name || "小黛";
   nextBeat = 0;
+  dialogueOver = false;
+  dialogueRunning = false;
+  clearTimeout(reactionTimer);
   dialogue.hidden = true;
   placePlayer(doorway, doorwayHeight);
-  await showReaction("player", "smile");
+  showReaction("player", "smile");
+  await wait(reactionDuration);
   await walkToCounter();
+  dialogueRunning = true;
   const complete = new Promise(resolve => { finishDialogue = resolve; });
   await advanceDialogue();
   await complete;

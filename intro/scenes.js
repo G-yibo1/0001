@@ -128,6 +128,8 @@ form.addEventListener("submit", async event => {
   }
   await showScene(opening);
   await finishLoading(dorm, dormHeading, dorm.querySelector("img").decode().catch(() => {}));
+  syncDormFromProfile();
+  armDorm();
 });
 
 for (const button of overview.querySelectorAll("[data-region]")) {
@@ -167,13 +169,68 @@ try {
 const menuArt = title.querySelector("img");
 finishLoading(title, undefined, menuArt.decode().catch(() => {}));
 
-// ── 流程终点：选择宿舍页。点击屏幕即进入港硕回忆录的街道 ──
+// ── 流程终点：选择宿舍页。挑好宿舍再进港硕回忆录的街道 ──
 const introDoneKey = "hong-kong-diary:intro-done";
+const dormCards = [...dorm.querySelectorAll(".dorm-card")];
+const dormPicked = dorm.querySelector("#dorm-picked");
+const dormEnterButton = dorm.querySelector("#dorm-enter");
 let introLeaving = false;
+let dormArmed = false;
+let dormTouched = false;
+let selectedDorm = dormCards.length ? dormCards[0].dataset.dorm : "港大太古堂";
+
+// 创建形象时如果自己写过住所名，进宿舍页时就沿用那个名字，不强行改成卡片上的
+function syncDormFromProfile() {
+  let typedHome = "";
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    typedHome = saved && typeof saved.home === "string" ? saved.home.trim() : "";
+  } catch {
+    typedHome = "";
+  }
+  if (!typedHome) return;
+  selectedDorm = typedHome;
+  dormTouched = false;
+  if (dormPicked) dormPicked.textContent = typedHome;
+  const match = dormCards.find(card => card.dataset.dorm === typedHome);
+  for (const card of dormCards) {
+    card.setAttribute("aria-pressed", String(card === match));
+  }
+}
+
+function selectDorm(card) {
+  dormTouched = true;
+  selectedDorm = card.dataset.dorm;
+  if (dormPicked) dormPicked.textContent = selectedDorm;
+  for (const item of dormCards) {
+    item.setAttribute("aria-pressed", String(item === card));
+  }
+}
+
+for (const card of dormCards) {
+  card.addEventListener("click", event => {
+    event.stopPropagation();
+    selectDorm(card);
+  });
+}
+
+function saveDormChoice() {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const profile = raw ? JSON.parse(raw) || {} : {};
+    profile.dorm = selectedDorm;
+    const typed = String(profile.home || "").trim();
+    if (dormTouched || !typed) profile.home = selectedDorm;
+    localStorage.setItem(storageKey, JSON.stringify(profile));
+  } catch {
+    // 存档不可用时仍可继续，游戏会退回默认宿舍
+  }
+}
 
 function finishIntro() {
-  if (introLeaving || dorm.hidden) return;
+  if (introLeaving || dorm.hidden || !dormArmed) return;
   introLeaving = true;
+  saveDormChoice();
   try { sessionStorage.setItem(introDoneKey, "1"); } catch {}
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: "hk-intro-done" }, "*");
@@ -181,6 +238,19 @@ function finishIntro() {
     location.href = "../index.html";
   }
 }
+
+function armDorm() {
+  dormArmed = false;
+  setTimeout(() => {
+    dormArmed = true;
+    dorm.classList.add("armed");
+  }, 1400);
+}
+
+dormEnterButton?.addEventListener("click", event => {
+  event.stopPropagation();
+  finishIntro();
+});
 
 dorm.addEventListener("click", finishIntro);
 dorm.addEventListener("keydown", event => {
@@ -191,6 +261,7 @@ dorm.addEventListener("keydown", event => {
 });
 
 // 告诉外层（游戏的首页）开场脚本已就绪，避免兜底超时误触发
+window.__introBooted = true;
 if (window.parent && window.parent !== window) {
   window.parent.postMessage({ type: "hk-intro-ready" }, "*");
 }
