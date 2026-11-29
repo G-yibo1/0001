@@ -78,15 +78,8 @@
     }
     if (introActive() || document.querySelector('.event-overlay.open')) return;
     const key = event.key.toLowerCase();
-    if (key === 'e') { event.preventDefault(); goToScreen('bag'); return; }
-    if (key === 'j') { event.preventDefault(); goToScreen('quests'); return; }
-    if (key === 'l') { event.preventDefault(); goToScreen('journal'); return; }
-    if (key === 'm') {
-      event.preventDefault();
-      if (activeScreen() === 'map') goToScreen(lastScreen);
-      else goToScreen('map');
-      return;
-    }
+    // 旧网页侧边栏（地图 / 背包 / 任务 / 日记）已从界面移除，
+    // 对应的 E / J / L / M 快捷键一并取消：M 原本会在街道里把旧地图页翻出来。
     if (event.key === 'Shift') {
       sprinting = true;
       document.querySelector('#adventurePlayer')?.classList.add('sprinting');
