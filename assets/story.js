@@ -3,16 +3,18 @@
 
   const $ = selector => document.querySelector(selector);
   const artRoot = 'assets/events/';
+  // 诈骗来电只保留截图里的手机本体（陌生来电界面），不再使用整张街区分镜
+  const phoneArt = artRoot + 'phone/incoming-call.png';
   const npc = {
     heroTea: 'assets/characters/daily-female-front.png',
     waiter: 'assets/characters/npcs/waiter-front.png',
     cashierTea: 'assets/characters/npcs/cashier-front.png',
     granny: 'assets/characters/npcs/granny-front.png',
-    heroHarbour: artRoot + 'harbour/npc-hero.png',
-    amingSad: artRoot + 'harbour/npc-aming-sad.webp',
-    amingHappy: artRoot + 'harbour/npc-aming-happy.png',
-    guide: artRoot + 'harbour/npc-guide.png',
-    witness: artRoot + 'harbour/npc-witness.png'
+    heroHarbour: artRoot + 'harbour/npc-hero.png?v=3',
+    amingSad: artRoot + 'harbour/npc-aming-sad.png?v=3',
+    amingHappy: artRoot + 'harbour/npc-aming-happy.png?v=3',
+    guide: artRoot + 'harbour/npc-guide.png?v=3',
+    witness: artRoot + 'harbour/npc-witness.png?v=3'
   };
 
   let session = null;
@@ -88,38 +90,38 @@
 
   const scamNodes = {
     call: {
-      art: artRoot + 'phone/01.webp', speaker: '未知来电 · 中国香港', npc: artRoot + 'phone/01.webp',
+      art: phoneArt, speaker: '未知来电 · 中国香港', npc: phoneArt, phone: 'ring',
       text: '9月1日 13:30。陌生来电显示对方自称香港警员，说你的入境资料异常，要求重新提交，否则可能被遣返。',
       foot: 'L3 尖沙咀 · 通话期间暂停游戏时间与角色移动',
       choices: [
-        { label: '拒绝接听，继续探索', result: { title: '陌生来电 · 安全拒接', record: '拒绝陌生来电，没有透露任何个人资料。', pass: true, art: artRoot + 'phone/05.webp' } },
+        { label: '拒绝接听，继续探索', result: { title: '陌生来电 · 安全拒接', record: '拒绝陌生来电，没有透露任何个人资料。', pass: true, art: phoneArt } },
         { label: '接听电话', next: 'first' }
       ]
     },
     first: {
-      art: artRoot + 'phone/02.webp', speaker: '自称香港警员', npc: artRoot + 'phone/02.webp',
+      art: phoneArt, speaker: '自称香港警员', npc: phoneArt, phone: 'talk',
       text: '你的身份资料可能被盗用，需要重新登记。请配合提交资料，否则可能影响入境身份。',
       choices: [
-        { label: '直接挂断电话', result: { title: '陌生来电 · 挂断核实', record: '直接挂断可疑来电，没有提供个人资料。', pass: true, art: artRoot + 'phone/05.webp' } },
+        { label: '直接挂断电话', result: { title: '陌生来电 · 挂断核实', record: '直接挂断可疑来电，没有提供个人资料。', pass: true, art: phoneArt } },
         { label: '仔细询问', next: 'second' },
         { label: '破口大骂', next: 'argue' }
       ]
     },
     second: {
-      art: artRoot + 'phone/03.webp', speaker: '自称香港警员', npc: artRoot + 'phone/03.webp',
+      art: phoneArt, speaker: '自称香港警员', npc: phoneArt, phone: 'talk',
       text: '你的身份信息存在被盗用风险，必须马上去香港入境事务处提交资料。',
       choices: [
-        { label: '按他说的去入境事务处', result: { title: '陌生来电 · 未通过', record: '相信来电指示前往指定地点，离开原有探索路线。', xp: -1, pass: false, returnToStart: true, art: artRoot + 'phone/06.webp' } },
-        { label: '路程太远，想线上进行', result: { title: '陌生来电 · 未通过', record: '接受对方提出的线上办理方向，面临泄露个人资料的风险。', xp: -2, pass: false, art: artRoot + 'phone/06.webp' } },
-        { label: '挂断电话，独立核实', result: { title: '陌生来电 · 独立核实', record: '挂断电话，通过独立查找的官方渠道核实，没有透露资料。', pass: true, art: artRoot + 'phone/05.webp' } }
+        { label: '按他说的去入境事务处', result: { title: '陌生来电 · 未通过', record: '相信来电指示前往指定地点，离开原有探索路线。', xp: -1, pass: false, returnToStart: true, art: phoneArt } },
+        { label: '路程太远，想线上进行', result: { title: '陌生来电 · 未通过', record: '接受对方提出的线上办理方向，面临泄露个人资料的风险。', xp: -2, pass: false, art: phoneArt } },
+        { label: '挂断电话，独立核实', result: { title: '陌生来电 · 独立核实', record: '挂断电话，通过独立查找的官方渠道核实，没有透露资料。', pass: true, art: phoneArt } }
       ]
     },
     argue: {
-      art: artRoot + 'phone/04.webp', speaker: '来电者', npc: artRoot + 'phone/04.webp',
+      art: phoneArt, speaker: '来电者', npc: phoneArt, phone: 'talk',
       text: '「你而家係發緊癲呀？」对方用粤语回骂，随后主动挂断电话。',
       foot: '没有受骗，但不鼓励争吵；直接挂断、独立核实更稳妥。',
       choices: [
-        { label: '结束通话，记录防骗提示', result: { title: '陌生来电 · 对方挂断', record: '对方回骂后主动挂断，没有受骗；但与可疑来电争吵并非建议做法。', pass: true, art: artRoot + 'phone/05.webp', tip: '虽未受骗，但不鼓励争吵。防骗指南：不透露资料；独立查找官方渠道核实；香港警方防骗易热线 18222。' } }
+        { label: '结束通话，记录防骗提示', result: { title: '陌生来电 · 对方挂断', record: '对方回骂后主动挂断，没有受骗；但与可疑来电争吵并非建议做法。', pass: true, art: phoneArt, tip: '虽未受骗，但不鼓励争吵。防骗指南：不透露资料；独立查找官方渠道核实；香港警方防骗易热线 18222。' } }
       ]
     }
   };
@@ -135,20 +137,34 @@
     $('#eventHotspots')?.remove();
   }
 
+  let typing = { full: '', done: true };
+
+  function finishTyping() {
+    if (typing.done) return;
+    clearInterval(typeTimer);
+    typeTimer = null;
+    const line = $('#eventLine');
+    if (line) line.textContent = typing.full;
+    typing.done = true;
+  }
+
   function setText(text) {
     clearInterval(typeTimer);
+    typeTimer = null;
     const line = $('#eventLine');
     line.textContent = '';
+    typing = { full: text, done: false };
     let index = 0;
     typeTimer = setInterval(() => {
       index += 1;
       line.textContent = text.slice(0, index);
-      if (index >= text.length) clearInterval(typeTimer);
+      if (index >= text.length) {
+        clearInterval(typeTimer);
+        typeTimer = null;
+        typing.done = true;
+      }
     }, 20);
-    line.onclick = () => {
-      clearInterval(typeTimer);
-      line.textContent = text;
-    };
+    if (!text.length) typing.done = true;
   }
 
   function choice(label, action) {
@@ -202,11 +218,37 @@
     const portrait = $('#eventNpcAvatar');
     portrait.src = node.npc || node.art;
     portrait.alt = `${node.speaker || '事件'}人物立绘`;
-    portrait.classList.toggle('phone-frame', session.id === 'scam');
-    $('#eventFoot').textContent = node.foot || '移动和游戏时间已暂停 · 点击选项或按空格继续';
+    // 诈骗来电：只显示手机本体（陌生来电界面），街区分镜不再出现
+    const phoneMode = session.id === 'scam';
+    portrait.classList.toggle('is-caller', phoneMode);
+    // 来电事件不再提供「NPC 人物原稿」，避免把整张街区分镜再显示出来
+    const refToggle = $('#eventReferenceToggle');
+    if (refToggle) refToggle.hidden = phoneMode;
+    if (phoneMode) {
+      const drawer = $('#eventReferenceDrawer');
+      if (drawer) drawer.hidden = true;
+    }
+    const overlay = $('#eventOverlay');
+    overlay.classList.toggle('phone-mode', phoneMode);
+    const phone = $('#eventPhone');
+    if (phone) {
+      phone.classList.toggle('is-ringing', phoneMode && node.phone === 'ring');
+      phone.classList.toggle('is-talking', phoneMode && node.phone === 'talk');
+      phone.classList.remove('is-ended');
+    }
+    if (phoneMode) {
+      const phoneImg = $('#eventPhoneImg');
+      if (phoneImg && phoneImg.getAttribute('src') !== node.art) phoneImg.src = node.art;
+      const status = $('#eventPhoneStatus');
+      if (status) {
+        status.textContent = '通话中';
+        status.hidden = node.phone !== 'talk';
+      }
+    }
+    $('#eventFoot').textContent = node.foot || '移动和游戏时间已暂停 · 点击继续或按空格';
     $('#eventOptions').innerHTML = '';
     setText(node.text || '');
-    $('#eventOverlay').classList.add('open');
+    overlay.classList.add('open');
 
     if (node.choices) {
       node.choices.forEach(item => {
@@ -346,7 +388,7 @@
     if (h.search === 0) {
       h.search = 1;
       save();
-      showHarbourLine('系统 · 第一次搜查', '一件卡其色长风衣，外面的口袋空空的，没发现信封。', artRoot + 'harbour/prop-mannequin.png', () => {
+      showHarbourLine('系统 · 第一次搜查', '一件卡其色长风衣，外面的口袋空空的，没发现信封。', artRoot + 'harbour/prop-mannequin.png?v=3', () => {
         showHarbourLine('主控（内心）', '再仔细看看，风衣里面还有内袋……', npc.heroHarbour, harbourHub, '【操作】再次点击高亮风衣模特，搜查内袋。');
       });
       return;
@@ -354,7 +396,7 @@
     h.search = 2;
     h.envelope = true;
     save();
-    showHarbourLine('系统 · 第二次搜查', '内袋里夹着一个牛皮纸信封，应该是他试穿时从外套口袋滑进去的。', artRoot + 'harbour/prop-mannequin.png', harbourHub, '【系统】获得关键物品【牛皮纸信封】。');
+    showHarbourLine('系统 · 第二次搜查', '内袋里夹着一个牛皮纸信封，应该是他试穿时从外套口袋滑进去的。', artRoot + 'harbour/prop-mannequin.png?v=3', harbourHub, '【系统】获得关键物品【牛皮纸信封】。');
   }
 
   function returnEnvelope() {
@@ -398,7 +440,7 @@
       ? '../事件流程/红茶冰室-买单小突发事件.pdf#page=2&zoom=70&toolbar=0&navpanes=0'
       : id === 'harbour'
         ? '../事件流程/海港城迷踪-消失的现金.pdf#page=2&zoom=75&toolbar=0&navpanes=0'
-        : 'assets/events/phone/02.webp';
+        : 'assets/events/phone/incoming-call.png';
     if ($('#eventReferenceTitle')) $('#eventReferenceTitle').textContent = id === 'tea'
       ? '红茶冰室 · NPC人物卡'
       : id === 'harbour' ? '海港城迷踪 · NPC人物页' : '陌生来电 · 原始事件分镜';
@@ -419,14 +461,33 @@
   function cancel() {
     clearTimers();
     clearHotspots();
+    typing = { full: '', done: true };
+    const overlay = $('#eventOverlay');
+    if (overlay) overlay.classList.remove('phone-mode');
     session = null;
   }
 
+  // 点对话条：正在打字就先出全文；只有单一选项时则直接继续（多选项必须自己选，避免误触）
   function advance() {
     if (!session) return;
-    const button = $('#eventOptions .event-choice');
-    if (button) button.click();
+    if (!typing.done) {
+      finishTyping();
+      return;
+    }
+    const buttons = [...document.querySelectorAll('#eventOptions .event-choice')];
+    if (buttons.length === 1) buttons[0].click();
   }
+
+  // 点击对话条本身才推进：正在打字就先出全文；只有单一选项时则继续
+  // （点浮层空白处不算，避免误触跳过剧情）
+  document.addEventListener('click', event => {
+    if (!session) return;
+    const overlay = $('#eventOverlay');
+    if (!overlay || !overlay.contains(event.target)) return;
+    if (!event.target.closest('.event-bar')) return;
+    if (event.target.closest('button, .event-phone')) return;
+    advance();
+  });
 
   document.addEventListener('keydown', event => {
     if (!session || !$('#eventOverlay').classList.contains('open')) return;

@@ -1,0 +1,362 @@
+/* ============================================================
+   统一对话条（参考 Mr.马 的木框对话框）
+   - 底部整条木框：左侧羊皮纸正文 + 选项，右侧方形立绘 + 名牌
+   - 字号放大，正文 17–26px 随视口缩放
+   - 室外、室内（room-mode）、诈骗来电（phone-mode）共用同一套排版
+   ============================================================ */
+:root{
+  --dlg-wood-dark:#3f2413;
+  --dlg-wood:#7a4a2a;
+  --dlg-wood-light:#b07a45;
+  --dlg-paper:#f7e4bb;
+  --dlg-paper-mid:#efd8ab;
+  --dlg-paper-low:#e2c493;
+  --dlg-ink:#3a2a1c;
+  --dlg-accent:#b0492f;
+}
+
+/* ---------- 浮层：贴底、居中 ---------- */
+.event-overlay{
+  background:rgba(10,16,18,.44)!important;
+  align-items:end!important;
+  justify-items:center!important;
+  padding:0 clamp(8px,2vw,26px) clamp(8px,1.4vh,18px)!important;
+}
+.event-overlay.room-mode{background:transparent!important;padding-bottom:0!important}
+.event-overlay.phone-mode{background:rgba(8,12,18,.6)!important}
+
+/* ---------- 对话条外框 ---------- */
+.event-dialog{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column;
+  gap:6px;
+  width:min(1240px,100%)!important;
+  max-height:68svh!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:none!important;
+  box-shadow:none!important;
+  color:var(--dlg-ink)!important;
+}
+
+/* ---------- 木框本体 ---------- */
+.event-bar{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(150px,20.5%,248px);
+  gap:clamp(8px,1.1vw,15px);
+  min-height:clamp(140px,18svh,196px);
+  padding:clamp(9px,1.15vw,16px);
+  border:5px solid var(--dlg-wood-dark);
+  border-radius:7px;
+  background:
+    radial-gradient(circle at 14px 14px, #d1955a 0 3.5px, rgba(0,0,0,0) 4.5px),
+    radial-gradient(circle at calc(100% - 14px) 14px, #d1955a 0 3.5px, rgba(0,0,0,0) 4.5px),
+    radial-gradient(circle at 14px calc(100% - 14px), #d1955a 0 3.5px, rgba(0,0,0,0) 4.5px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #d1955a 0 3.5px, rgba(0,0,0,0) 4.5px),
+    linear-gradient(180deg,#8d5a33 0%,#7b4b2a 24%,#6b4024 76%,#57331c 100%);
+  box-shadow:
+    inset 0 0 0 3px var(--dlg-wood-light),
+    inset 0 0 0 5px #59341b,
+    0 10px 0 rgba(38,24,12,.32);
+}
+
+/* ---------- 左：羊皮纸正文 ---------- */
+.event-copy{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-height:clamp(96px,13svh,148px);
+  max-height:min(54svh,440px);
+  overflow:auto;
+  padding:clamp(10px,1.3vw,18px) clamp(12px,1.5vw,22px) clamp(20px,1.9vw,26px);
+  border:3px solid #93683c;
+  border-radius:5px;
+  background:
+    repeating-linear-gradient(0deg, rgba(122,86,44,.055) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg,var(--dlg-paper),var(--dlg-paper-mid) 58%,var(--dlg-paper-low));
+  box-shadow:
+    inset 0 0 0 2px rgba(255,247,222,.72),
+    inset 0 5px 12px rgba(120,86,44,.14);
+  scrollbar-width:thin;
+}
+.event-copy::-webkit-scrollbar{width:9px}
+.event-copy::-webkit-scrollbar-thumb{background:#b98d59;border-radius:5px}
+
+/* ---------- 正文 ---------- */
+.event-line{
+  margin:0!important;
+  min-height:1.7em;
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif!important;
+  font-size:clamp(17px,1.72vw,26px)!important;
+  line-height:1.72!important;
+  font-weight:600!important;
+  letter-spacing:.02em;
+  color:var(--dlg-ink)!important;
+  white-space:pre-wrap;
+  word-break:break-word;
+  cursor:pointer;
+}
+
+/* 继续箭头 */
+.event-advance{
+  position:absolute;
+  right:14px;
+  bottom:6px;
+  font-size:15px;
+  line-height:1;
+  color:#96683a;
+  pointer-events:none;
+  animation:dlg-advance-bob 1.05s steps(2,end) infinite;
+}
+@keyframes dlg-advance-bob{50%{transform:translateY(4px)}}
+
+/* ---------- 选项 ---------- */
+.event-options{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  gap:7px!important;
+  margin-top:auto!important;
+  padding:0!important;
+}
+.event-choice{
+  display:flex!important;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:clamp(36px,4.6svh,46px)!important;
+  padding:7px 12px!important;
+  border:2px solid #a87c46!important;
+  border-radius:4px!important;
+  background:linear-gradient(180deg,#fffaE8,#f5e4bd)!important;
+  color:#42301f!important;
+  font-size:clamp(13px,1.12vw,17px)!important;
+  font-weight:700!important;
+  text-align:left;
+  box-shadow:0 2px 0 rgba(120,86,44,.22);
+  cursor:pointer;
+}
+.event-choice:hover,.event-choice:focus-visible{
+  border-color:#6f4526!important;
+  background:linear-gradient(180deg,#fff3cb,#efd79f)!important;
+  outline:0;
+}
+.event-choice b{
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  width:clamp(20px,2vw,26px);
+  height:clamp(20px,2vw,26px);
+  border:2px solid #6f4526!important;
+  border-radius:3px;
+  background:var(--dlg-accent)!important;
+  color:#fff6de!important;
+  font:700 clamp(11px,1vw,14px) monospace!important;
+}
+
+/* ---------- 右：立绘 + 名牌 ---------- */
+.event-side{
+  display:flex!important;
+  flex-direction:column;
+  gap:7px;
+  min-width:0;
+  justify-content:center;
+}
+.event-portrait{
+  flex:1 1 auto;
+  display:grid!important;
+  place-items:center;
+  min-height:0;
+  align-self:stretch;
+  padding:clamp(5px,.8vw,9px);
+  border:3px solid #93683c;
+  border-radius:5px;
+  background:linear-gradient(180deg,var(--dlg-paper),var(--dlg-paper-low));
+  box-shadow:inset 0 0 0 2px rgba(255,247,222,.8);
+  overflow:hidden;
+}
+.event-portrait .dialog-avatar{display:none!important}
+.event-bar .event-portrait .event-npc-avatar{
+  width:100%;
+  height:100%;
+  max-height:clamp(84px,13.5svh,168px);
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  object-fit:contain!important;
+  object-position:center bottom;
+  image-rendering:pixelated;
+}
+/* 人物立绘是全身像，放大裁到上半身，才像参考图里的「半身框」 */
+.event-bar .event-portrait .event-npc-avatar:not(.is-caller){
+  width:auto;
+  height:100%;
+  align-self:start;
+  transform:scale(1.85);
+  transform-origin:50% 0;
+}
+.event-speaker{
+  margin:0!important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:clamp(30px,4svh,40px);
+  padding:5px 8px!important;
+  border:3px solid #93683c;
+  border-radius:5px;
+  background:linear-gradient(180deg,#f9eac8,#ecd2a2);
+  box-shadow:inset 0 0 0 2px rgba(255,247,222,.8);
+  color:var(--dlg-ink)!important;
+  font-size:clamp(13px,1.2vw,18px)!important;
+  font-weight:800!important;
+  letter-spacing:.04em;
+  line-height:1.25;
+  text-align:center;
+  overflow:hidden;
+}
+
+/* ---------- 顶部标题/关闭（浮在木框右上） ---------- */
+.event-top{
+  position:absolute!important;
+  right:0;
+  top:-34px;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:100%;
+  padding:3px 8px!important;
+  border:3px solid var(--dlg-wood-dark)!important;
+  border-radius:4px;
+  background:#5b3620!important;
+  color:#ffe9bd!important;
+  font:800 11px/1.4 "Microsoft YaHei",sans-serif!important;
+  box-shadow:0 3px 0 rgba(30,18,8,.35);
+}
+.event-top button{
+  width:auto!important;
+  height:24px!important;
+  padding:0 8px!important;
+  border:2px solid #ebd6a8!important;
+  border-radius:3px;
+  background:transparent!important;
+  color:#ffe9bd!important;
+  font-size:11px!important;
+  font-weight:800;
+  cursor:pointer;
+}
+#eventClose{width:24px!important;padding:0!important;font-size:16px!important}
+.event-top-actions{display:flex;align-items:center;gap:6px}
+
+/* ---------- 底部提示条 ---------- */
+.event-foot{
+  margin:0!important;
+  padding:5px 10px!important;
+  border:2px solid #4a2b16!important;
+  border-radius:4px;
+  background:rgba(52,32,17,.92)!important;
+  color:#f2dcac!important;
+  font-size:clamp(10px,.95vw,13px)!important;
+  line-height:1.55;
+  text-align:center;
+}
+.event-stamp{
+  display:inline-block;
+  margin-left:8px;
+  padding:2px 6px;
+  border:1px solid #c9b184;
+  border-radius:3px;
+  background:#3f5b3a;
+  color:#ecf4d8;
+  font-weight:800;
+}
+
+/* 场景 16:9 插图：室内和来电模式都不显示 */
+.event-overlay.room-mode .event-scene-wrap,
+.event-overlay.phone-mode .event-scene-wrap{display:none!important}
+
+/* ---------- 诈骗来电：只保留手机本体 ---------- */
+.event-phone{display:none}
+.event-overlay.phone-mode .event-phone{
+  display:block;
+  position:absolute;
+  left:50%;
+  bottom:calc(100% + 10px);
+  height:min(43svh,372px);
+  aspect-ratio:310 / 560;
+  transform:translateX(-50%);
+  filter:drop-shadow(0 14px 18px rgba(6,10,16,.55));
+  pointer-events:none;
+}
+.event-phone img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  transform-origin:50% 80%;
+}
+.event-phone.is-ringing img{animation:dlg-phone-ring .9s ease-in-out infinite}
+.event-phone.is-ended img{filter:grayscale(.55) brightness(.82)}
+.event-phone-status{
+  position:absolute;
+  left:50%;
+  top:0;
+  transform:translate(-50%,-115%);
+  padding:4px 12px;
+  border:2px solid #2f5d33;
+  border-radius:999px;
+  background:#3f7a44;
+  color:#eaf6df;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.12em;
+  white-space:nowrap;
+  box-shadow:0 2px 0 rgba(0,0,0,.25);
+}
+.event-phone-status[hidden]{display:none}
+@keyframes dlg-phone-ring{
+  0%,100%{transform:rotate(0deg) translateY(0)}
+  20%{transform:rotate(-1.6deg) translateY(-2px)}
+  45%{transform:rotate(1.6deg) translateY(0)}
+  70%{transform:rotate(-1deg) translateY(-1px)}
+}
+
+/* ---------- 室内场景：对话条略矮，正文略小 ---------- */
+.event-overlay.room-mode .event-dialog{
+  width:100%!important;
+  max-width:1600px!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:42svh!important;
+}
+.event-overlay.room-mode .event-dialog .event-bar{padding:8px!important}
+.event-overlay.room-mode .event-dialog .event-line{
+  font-size:clamp(15px,1.55vw,23px)!important;
+  line-height:1.62!important;
+}
+.event-overlay.room-mode .event-dialog .event-copy{max-height:34svh;min-height:clamp(86px,12svh,132px)}
+.event-overlay.room-mode .event-dialog .event-options{padding:0!important;grid-column:auto!important;grid-template-columns:1fr!important}
+.event-overlay.room-mode .event-dialog .event-choice{padding:6px 10px!important}
+.event-overlay.room-mode .event-dialog .event-speaker{font-size:clamp(12px,1.15vw,17px)!important}
+.event-overlay.room-mode .event-dialog .event-top{top:-32px}
+
+/* ---------- 窄屏 ---------- */
+@media(max-width:820px){
+  .event-bar{grid-template-columns:minmax(0,1fr) 92px;gap:6px;padding:7px}
+  .event-line{font-size:clamp(14px,3.4vw,18px)!important;line-height:1.6!important}
+  .event-speaker{font-size:12px!important;padding:4px 5px!important;letter-spacing:0}
+  .event-choice{font-size:12px!important;min-height:34px!important;padding:5px 8px!important}
+  .event-choice b{width:19px!important;height:19px!important;font-size:10px!important}
+  .event-top{top:-30px;font-size:10px!important}
+  .event-phone{height:min(40svh,320px)}
+}
+@media(max-height:620px){
+  .event-line{font-size:clamp(14px,1.4vw,19px)!important}
+  .event-phone{height:min(38svh,300px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .event-phone.is-ringing img,.event-advance{animation:none}
+}

@@ -21,10 +21,23 @@
   const eventOverlay = document.createElement('div');
   eventOverlay.id = 'eventOverlay';
   eventOverlay.className = 'event-overlay';
+  // 对话条统一按「Mr.马」那套木框排版：左边大字号正文 + 选项，右边立绘 + 名牌
   eventOverlay.innerHTML = `<section class="event-dialog" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
+    <div class="event-bar">
+      <div class="event-copy">
+        <p class="event-line" id="eventLine"></p>
+        <div class="event-options" id="eventOptions"></div>
+        <span class="event-advance" aria-hidden="true">▼</span>
+      </div>
+      <div class="event-side">
+        <div class="event-portrait"><div class="dialog-avatar" id="dialogHeroAvatar" hidden aria-hidden="true"></div><img class="event-npc-avatar" id="eventNpcAvatar" alt="当前事件 NPC"></div>
+        <p class="event-speaker" id="eventSpeaker"></p>
+      </div>
+    </div>
+    <div class="event-scene-wrap" id="eventSceneWrap"><img class="event-scene-art" id="eventSceneArt" alt="事件场景插画"></div>
     <header class="event-top"><span id="eventTitle">特别事件</span><div class="event-top-actions"><button type="button" id="eventReferenceToggle">NPC人物原稿</button><button type="button" id="eventClose" aria-label="关闭对话">×</button></div></header>
-    <div class="event-body"><div class="event-avatars"><div class="dialog-avatar" id="dialogHeroAvatar" aria-label="主人公立绘"></div><img class="event-npc-avatar" id="eventNpcAvatar" alt="当前事件 NPC"></div><div class="event-copy"><p class="event-speaker" id="eventSpeaker"></p><p class="event-line" id="eventLine"></p></div><div class="event-scene-wrap" id="eventSceneWrap"><img class="event-scene-art" id="eventSceneArt" alt="事件场景插画"></div></div>
-    <div class="event-options" id="eventOptions"></div><footer class="event-foot" id="eventFoot">探索暂停中 · 对话结束后返回原位置</footer>
+    <footer class="event-foot" id="eventFoot">探索暂停中 · 对话结束后返回原位置</footer>
+    <div class="event-phone" id="eventPhone" aria-hidden="true"><img id="eventPhoneImg" src="assets/events/phone/incoming-call.png" alt="陌生来电手机画面"><span class="event-phone-status" id="eventPhoneStatus" hidden>通话中</span></div>
   </section><aside class="event-reference-drawer" id="eventReferenceDrawer" hidden><header><span id="eventReferenceTitle">NPC人物原稿</span><button type="button" id="eventReferenceClose" aria-label="关闭人物原稿">×</button></header><iframe id="eventReferenceFrame" title="事件流程中的NPC人物原稿"></iframe></aside>`;
   document.body.appendChild(eventOverlay);
   const referenceToggle = document.querySelector('#eventReferenceToggle');
@@ -71,7 +84,8 @@
   const eventLocations = [
     { id: 'tea', title: '红茶冰室 · 买单小突发事件', icon: '🍵', x: 0.28, y: 0.88, scene: 1,
       sign: { panel: 1, px: 392, py: 360, pw: 188, ph: 53, label: '紅茶餐廳' } },
-    { id: 'scam', title: '陌生来电 · 反诈骗情景模拟', icon: '☎', x: 0.12, y: 0.87, scene: 0 },
+    // 诈骗来电没有地图标识：它是走在街上突然发生的来电，不是可见的任务点
+    { id: 'scam', title: '陌生来电 · 反诈骗情景模拟', icon: '☎', x: 0.12, y: 0.87, scene: 0, noMarker: true },
     { id: 'harbour', title: '海港城 · 消失的现金', icon: '？', x: 0.72, y: 0.88, scene: 3,
       sign: { panel: 3, px: 526, py: 317, pw: 264, ph: 54, label: '海港城' } }
   ];
@@ -104,10 +118,10 @@
     {id:'neighbour',name:'街坊邻居',sprite:'cashier',x:.91,y:.88,speed:25,route:[{x:.91,y:.88,wait:1.9},{x:.96,y:.90,wait:1.1},{x:.89,y:.86,wait:1.7}]},
     {id:'server-break',name:'休息中的服务员',sprite:'waiter',x:.10,y:.86,speed:28,route:[{x:.10,y:.86,wait:2.2},{x:.13,y:.89,wait:1.3},{x:.06,y:.87,wait:1.2}]}
   ].map((npc,index) => ({...npc,direction:'down',moving:false,routeIndex:1,wait:index*.32}));
-  const phoneStoryboards = {call:'01',first:'02',second:'03',argue:'04',pass:'05',fail:'06'};
   let currentMap = 'l1';
   let activeEvent = null;
   let scamAutoShown = false;
+  let scamDueAt = 0;
   let eventStage = null;
   let activePortrait = '☏';
   let dialogueText = '';
@@ -171,7 +185,7 @@
       <div class="street-video-controls"><button type="button" id="streetZoomOut" aria-label="缩小街区">−</button><button type="button" id="streetZoomIn" aria-label="放大街区">+</button></div>
       ${eventLocations.map(item => item.sign
         ? `<div class="sign-glow" data-event="${item.id}" data-sign="1" title="${item.title}"><i class="sign-alert" aria-hidden="true">!</i></div>`
-        : `<div class="walk-marker" data-event="${item.id}" title="${item.title}"><button type="button" aria-label="靠近后互动：${item.title}">!</button><small>${item.title.split(' · ')[0]}</small></div>`
+        : item.noMarker ? '' : `<div class="walk-marker" data-event="${item.id}" title="${item.title}"><button type="button" aria-label="靠近后互动：${item.title}">!</button><small>${item.title.split(' · ')[0]}</small></div>`
       ).join('')}
       ${streetNpcs.map(npc => `<div class="street-npc" data-npc="${npc.id}" data-facing="down" title="${npc.name} · 自主巡游"><img src="${npcDirectionalSprite(npc, 'down')}" alt="${npc.name}"><span>${npc.name}</span></div>`).join('')}
       <div class="adventure-player" id="adventurePlayer" aria-label="玩家角色" data-facing="down"><div class="walk-player-sprite" id="walkPlayerSprite"></div><span class="player-name">你</span></div>
@@ -211,6 +225,7 @@
     viewport.querySelector('#streetZoomOut').onclick = () => setWalkZoom(walk.zoom - .1);
     eventLocations.forEach(item => {
       const marker = viewport.querySelector(`[data-event="${item.id}"]`);
+      if (!marker) return;
       if (item.sign) {
         marker.onclick = () => {
           if (walk.near === item.id) beginEvent(item.id);
@@ -348,12 +363,13 @@
     const step = walk.moving ? Math.floor(performance.now() / 150) % 2 : 0;
     sprite.style.backgroundImage = `url('${directionalSprite(gender, walk.direction, step)}')`;
     player.querySelector('.player-name').textContent = creator.name || '你';
-    const currentItem = eventLocations.find(item => item.sign
+    const currentItem = eventLocations.find(item => item.noMarker ? false : (item.sign
       ? Math.abs(walk.x - item.sign.x) < item.sign.w / 2 + .014
-      : Math.abs(walk.x - item.x) < .027 && Math.abs(walk.y - item.y) < .14);
+      : Math.abs(walk.x - item.x) < .027 && Math.abs(walk.y - item.y) < .14));
     walk.near = currentItem?.id || null;
     eventLocations.forEach(item => {
       const marker = viewport.querySelector(`[data-event="${item.id}"]`);
+      if (!marker) return;
       const completed = Boolean(state.specialEvents?.[item.id]);
       if (item.sign) {
         // 按背景图 object-fit:cover 的实际显示方式换算，招牌矩形才能与画面像素级重合
@@ -394,9 +410,16 @@
       : '←→ 或 A/D 沿街移动 · 点击地面前往';
     interact.hidden = !walk.near;
     viewport.querySelector('#walkPosition').textContent = `尖沙咀 · ${walk.x > .43 ? '13:30' : '09:00'}${walk.shift ? ' · 奔跑' : ''}`;
-    if (walk.x > .43 && !state.specialEvents?.scam && !activeEvent && !scamAutoShown) {
-      scamAutoShown = true;
-      beginEvent('scam');
+    // 诈骗来电：不设地图标识，只在沿街行走时突然响起
+    if (!state.specialEvents?.scam && !activeEvent && !scamAutoShown) {
+      if (!scamDueAt && walk.moving && walk.x > .38) {
+        scamDueAt = performance.now() + 900 + Math.random() * 1600;
+      }
+      if (scamDueAt && performance.now() >= scamDueAt) {
+        scamDueAt = 0;
+        scamAutoShown = true;
+        beginEvent('scam');
+      }
     }
   }
 
@@ -439,6 +462,11 @@
     walk.moving = false;
     if (walk.active && currentMap === 'l3' && !worldIsPaused()) {
       const stage = viewport.querySelector('#streetStage');
+      // 进/出室内时街道 DOM 会被整体替换，这一帧直接跳过，避免读到 null
+      if (!stage) {
+        walk.target = null;
+        return;
+      }
       const worldWidth = stage.clientWidth * 5 * walk.zoom;
       const stageHeight = stage.clientHeight;
       updateStreetNpcs(dt, worldWidth, stageHeight);
@@ -523,8 +551,23 @@
     state.journal += `\n\n${result.title}\n${result.record}${xpChange ? `（社会实践 XP ${xpChange > 0 ? '+' : ''}${xpChange}）` : ''}`;
     update();
     document.querySelector('#eventTitle').textContent = result.title;
-    document.querySelector('#eventSceneArt').src = result.art || (id === 'scam' ? `assets/events/phone/${phoneStoryboards[eventStage]}.webp` : id === 'tea' ? 'assets/thumbs/110.jpg' : 'assets/thumbs/129.jpg');
+    document.querySelector('#eventSceneArt').src = result.art || (id === 'scam' ? 'assets/events/phone/incoming-call.png' : id === 'tea' ? 'assets/thumbs/110.jpg' : 'assets/thumbs/129.jpg');
     document.querySelector('#eventSceneArt').alt = `${result.title} · ${result.pass ? '成功' : '未通过'}画面`;
+    // 诈骗事件只保留手机本体，结局时把手机置灰、标记为已挂断
+    if (id === 'scam') {
+      const phone = document.querySelector('#eventPhone');
+      const phoneImg = document.querySelector('#eventPhoneImg');
+      if (phoneImg) phoneImg.src = 'assets/events/phone/incoming-call.png';
+      if (phone) {
+        phone.classList.remove('is-ringing');
+        phone.classList.add('is-talking', 'is-ended');
+      }
+      const status = document.querySelector('#eventPhoneStatus');
+      if (status) {
+        status.textContent = result.pass ? '已挂断' : '通话结束';
+        status.hidden = false;
+      }
+    }
     const scamGuide = '防骗指南：不轻信来电身份；不透露个人资料；通过独立查找的官方渠道核实；有疑问可咨询香港警方防骗易热线 18222。';
     document.querySelector('#eventFoot').innerHTML = `${result.tip || (id === 'scam' ? scamGuide : '事件已记录，探索暂停状态已解除。')} <span class="event-stamp">${result.pass ? '笑脸 · 已通过' : '哭脸 · 未通过'}</span>`;
     document.querySelector('#eventSpeaker').textContent = '手账记录';
@@ -558,10 +601,10 @@
       ? '../事件流程/红茶冰室-买单小突发事件.pdf#page=2&zoom=70&toolbar=0&navpanes=0'
       : activeEvent === 'harbour'
         ? '../事件流程/海港城迷踪-消失的现金.pdf#page=8&zoom=75&toolbar=0&navpanes=0'
-        : 'assets/events/phone/02.webp';
+        : 'assets/events/phone/incoming-call.png';
     document.querySelector('#eventReferenceTitle').textContent = activeEvent === 'tea'
       ? '红茶冰室 · NPC人物卡'
-      : activeEvent === 'harbour' ? '海港城迷踪 · NPC人物页' : '陌生来电 · 原始事件分镜';
+      : activeEvent === 'harbour' ? '海港城迷踪 · NPC人物页' : '陌生来电 · 手机画面';
     const lineElement = document.querySelector('#eventLine');
     lineElement.textContent = '';
     dialogueText = line;
@@ -578,10 +621,10 @@
     const appearance = state.playerAppearance || {gender:creator.gender || '女性'};
     document.querySelector('#dialogHeroAvatar').dataset.gender = appearance.gender === '男性' ? '男性' : '女性';
     const npcImage = document.querySelector('#eventNpcAvatar');
-    npcImage.src = activeEvent === 'scam' ? 'assets/events/phone/02.webp' : activeEvent === 'tea' ? 'assets/thumbs/110.jpg' : 'assets/thumbs/129.jpg';
+    npcImage.src = activeEvent === 'scam' ? 'assets/events/phone/incoming-call.png' : activeEvent === 'tea' ? 'assets/thumbs/110.jpg' : 'assets/thumbs/129.jpg';
     npcImage.alt = activeEvent === 'scam' ? '反诈事件来电警员' : activeEvent === 'tea' ? '红茶冰室店员与顾客' : '海港城事件的海滨现场';
     const art = document.querySelector('#eventSceneArt');
-    art.src = activeEvent === 'scam' ? `assets/events/phone/${phoneStoryboards[eventStage || 'call']}.webp` : activeEvent === 'tea' ? 'assets/thumbs/110.jpg' : 'assets/thumbs/129.jpg';
+    art.src = activeEvent === 'scam' ? 'assets/events/phone/incoming-call.png' : activeEvent === 'tea' ? 'assets/thumbs/110.jpg' : 'assets/thumbs/129.jpg';
     art.alt = `${title}场景与人物`;
     document.querySelector('#eventFoot').textContent = foot;
     const options = document.querySelector('#eventOptions');
@@ -738,6 +781,12 @@
     if (key === 'arrowright' || key === 'd') walk.keys.right = true;
     if (key === 'arrowup' || key === 'w') walk.keys.up = false;
     if (key === 'arrowdown' || key === 's') walk.keys.down = false;
+    // HUD 上写的是「F 互动」，把按键真正接上（此前只有界面按钮可点）
+    if (key === 'f' && walk.near) {
+      event.preventDefault();
+      beginEvent(walk.near);
+      return;
+    }
     requestWalkFrame();
   });
   document.addEventListener('keyup', event => {

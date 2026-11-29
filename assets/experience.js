@@ -62,6 +62,9 @@
   }
 
   document.addEventListener('keydown', event => {
+    // story.js 已经处理过的事件（例如 Esc 关闭剧情）不要再走一遍，
+    // 否则同一个 Esc 会先关对话、紧接着又触发「返回上层」跳回 L2 地图
+    if (event.defaultPrevented) return;
     if (event.key === 'Escape') {
       const eventOverlay = document.querySelector('.event-overlay.open');
       if (eventOverlay) {

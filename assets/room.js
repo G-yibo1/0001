@@ -123,7 +123,7 @@
     room = {id,config,x:config.start.x,y:config.start.y,direction:'up',moving:false,sprint:false,target:null,width:1,height:1};
     const actorRoot = config.actorRoot || 'assets/characters/npcs/';
     viewport.innerHTML = `<div class="room-stage" id="roomStage"><img class="room-background" src="${config.background}" alt="${config.title}全屏室内场景"><div class="room-lighting"></div>
-      ${config.actors.map(([key,name,asset,x,y]) => `<div class="room-actor" data-actor="${key}" data-y="${y}" style="left:${x*100}%;bottom:${(1-y)*100}%"><img src="${actorRoot}${asset}.png" alt="${name}"><span>${name}</span></div>`).join('')}
+      ${config.actors.map(([key,name,asset,x,y]) => `<div class="room-actor" data-actor="${key}" data-y="${y}" style="left:${x*100}%;bottom:${(1-y)*100}%"><img src="${actorRoot}${asset}.png?v=3" alt="${name}"><span>${name}</span></div>`).join('')}
       <div class="room-player" id="roomPlayer" data-facing="up"><img src="${sprite(creator.gender,'up',0)}" alt="玩家角色"><span>${creator.name || '你'}</span></div></div>
       <div class="room-scene-label"><b>${config.title}</b><span id="roomPosition">WASD 移动 · 点击地面前往</span></div><button type="button" class="room-exit" id="roomExit">← 离开室内</button>`;
     document.querySelector('#atlasCrumb').textContent = config.title;
