@@ -1,0 +1,316 @@
+#journal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: clip;
+  pointer-events: none;
+  color: #512713;
+  /* 手账永远压在街道事件层（#streetEventLayer z-index:3、#l4Prompt z-index:4）之上 */
+  z-index: 20;
+}
+
+.journal-book {
+  --spread: url("../assets/ui/journal-map-reference.png");
+  position: absolute;
+  top: 51%;
+  left: 49.7%;
+  container-type: inline-size;
+  width: 70%;
+  aspect-ratio: 4 / 3;
+  transform: translate(-50%, -50%);
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+}
+
+.journal-book[data-page="tasks"] {
+  --spread: url("../assets/ui/journal-task-reference.png");
+}
+
+.journal-book::before {
+  position: absolute;
+  top: 19%;
+  bottom: 35%;
+  left: 3.8%;
+  width: 6%;
+  content: "";
+  pointer-events: auto;
+  background: linear-gradient(90deg,
+    #3e1518 0% 8%, #9c2830 8% 20%, #c04349 20% 29%, #762129 29% 39%,
+    #ea675e 39% 47%, #8d2731 47% 58%, #3b121a 58% 70%, #cc6653 70% 100%);
+}
+
+.journal-art {
+  position: absolute;
+  inset: 0;
+  background: var(--spread) center / 100% 100% no-repeat;
+  /* Retain the book silhouette and remove the reference's backdrop and left tabs. */
+  clip-path: polygon(4% 14%, 7% 11%, 47% 11%, 50% 13%, 54% 11%, 94% 11%, 97% 14%,
+    97% 86%, 95% 91%, 54% 91%, 50% 90%, 46% 90%, 46% 94%, 43% 92%, 40.5% 94%,
+    40.5% 91%, 6% 91%, 3.7% 87%, 3.7% 64%, 8.8% 64%, 8.8% 20%, 3.7% 20%);
+  pointer-events: auto;
+}
+
+.journal-map-page:not([hidden]) {
+  position: absolute;
+  inset: 18.65% 9.65% 18.5% 11.1%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #864b22;
+  border-radius: .9cqw;
+  background: #f8d6a5;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.journal-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2534 / 1428;
+}
+
+.journal-map > div {
+  position: absolute;
+  inset: 0;
+}
+
+.journal-map img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ---------- 地图保持原色，只有没开发的地区牌匾压成灰 ---------- */
+/* 灰度只做在 canvas 重绘的那几块牌匾上（map-plaques.js），底图一律原色。 */
+
+/* ---------- 未开发区域提示 ---------- */
+.map-locked {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  padding: .45em 1.1em;
+  /* 摆正、居中：不再斜着放，压在地图正中间 */
+  transform: translate(-50%, -50%);
+  border: 2px solid #5d3a20;
+  border-radius: .5cqw;
+  background: rgb(60 44 30 / 88%);
+  color: #f6e3bd;
+  font-size: clamp(10px, 2.1cqw, 23px);
+  font-weight: 700;
+  letter-spacing: .16em;
+  white-space: nowrap;
+  box-shadow: 0 .3cqw 0 rgb(30 20 12 / 45%);
+  pointer-events: none;
+}
+
+.map-locked[hidden] {
+  display: none;
+}
+
+.journal-map canvas:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  pointer-events: none;
+}
+
+.journal-map .map-back-button {
+  font-size: clamp(8px, 1.95cqw, 20px);
+}
+
+.journal-tabs {
+  position: absolute;
+  top: 20.3%;
+  left: 0.5%;
+  width: 7%;
+  display: grid;
+  gap: .8cqw;
+}
+
+.journal-tabs button {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: max(1px, .33cqw) solid #522416;
+  border-radius: 17%;
+  background: linear-gradient(#ffdfa3, #efb673);
+  box-shadow: inset 0 0 0 max(1px, .22cqw) #b26435, inset 0 .52cqw #fff0c0,
+    0 .22cqw #3c1a12;
+  pointer-events: auto;
+}
+
+.journal-tabs button[aria-pressed="true"] {
+  background: linear-gradient(#fff199, #ffc545);
+  box-shadow: inset 0 0 0 max(1px, .22cqw) #d68a20, inset 0 .52cqw #fff9ba,
+    0 .22cqw #3c1a12;
+}
+
+.journal-tabs button::before {
+  position: absolute;
+  inset: 12%;
+  content: "";
+  border-radius: 18%;
+  background: url("../assets/ui/journal-task-reference.png") 2.55% var(--tab-y) / 1880% 1410% no-repeat;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.journal-tabs [data-journal-tab="map"] { --tab-y: 22.8%; }
+.journal-tabs [data-journal-tab="tasks"] { --tab-y: 35.1%; }
+.journal-tabs [data-journal-tab="exp"] { --tab-y: 47.3%; }
+.journal-tabs [data-journal-tab="photo"] { --tab-y: 60%; }
+
+.journal-close {
+  position: absolute;
+  top: 13.45%;
+  left: 1.825%;
+  width: 4.35%;
+  aspect-ratio: 1;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#ffdfa2, #eeae66);
+  border: max(1px, .29cqw) solid #572a19;
+  border-radius: .5cqw;
+  box-shadow: inset 0 0 0 max(1px, .19cqw) #965024, inset 0 .45cqw #fff1c3, 0 .19cqw #401b1a;
+  pointer-events: auto;
+}
+
+.journal-close::before {
+  content: "";
+  width: 48%;
+  aspect-ratio: 1;
+  background: #642c1b;
+  clip-path: polygon(0 0, 20% 0, 20% 20%, 40% 20%, 40% 40%, 60% 40%,
+    60% 20%, 80% 20%, 80% 0, 100% 0, 100% 20%, 80% 20%, 80% 40%, 60% 40%,
+    60% 60%, 80% 60%, 80% 80%, 100% 80%, 100% 100%, 80% 100%, 80% 80%,
+    60% 80%, 60% 60%, 40% 60%, 40% 80%, 20% 80%, 20% 100%, 0 100%,
+    0 80%, 20% 80%, 20% 60%, 40% 60%, 40% 40%, 20% 40%, 20% 20%, 0 20%);
+}
+
+.journal-status {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: .35em .7em;
+  border: 1px solid #743916;
+  border-radius: 4px;
+  background: #ffebbb;
+  font-size: clamp(8px, 1.8cqw, 19px);
+  white-space: nowrap;
+}
+
+.journal-status:empty {
+  display: none;
+}
+
+.journal-task-list {
+  position: absolute;
+  inset: 31.45% 52.7% 22.5% 12.7%;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 2.1cqw;
+}
+
+.journal-task-list button {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 1cqw;
+  background: transparent;
+  color: inherit;
+  font: 750 clamp(8px, 2cqw, 22px) / 1.2 system-ui, "Microsoft YaHei", sans-serif;
+  pointer-events: auto;
+}
+
+.journal-task-list button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #bb6e31;
+}
+
+.journal-task-name {
+  position: absolute;
+  inset: 18% 10% 18% 34%;
+  display: grid;
+  align-items: center;
+  padding-left: 2%;
+  background: #fbe0b6;
+  text-align: left;
+}
+
+.journal-check {
+  position: absolute;
+  top: 33%;
+  left: 5.4%;
+  width: 6%;
+  color: #356039;
+  font-size: .86em;
+}
+
+.journal-task-details {
+  font-size: clamp(8px, 1.65cqw, 20px);
+  line-height: 1.28;
+}
+
+.journal-task-details > * {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  pointer-events: auto;
+}
+
+#journal-task-title {
+  top: 29%;
+  left: 62.5%;
+  right: 12%;
+  height: 7%;
+  padding: 2% 1% 0;
+  background: #f9dbb2;
+  font-size: 1.16em;
+}
+
+#journal-task-description {
+  inset: 38% 12% 53.65% 55.6%;
+  padding: .55em .65em;
+  background: #efc492;
+}
+
+#journal-task-goal {
+  inset: 54% 12% 39% 54.8%;
+  padding: .46em .6em;
+  background: #f9d9ac;
+}
+
+#journal-task-reward {
+  inset: 69% 12% 22.2% 55%;
+  padding: .65em;
+  background: #f9d8ac;
+}
+
+#journal button:focus-visible,
+#hud-journal-button:focus-visible {
+  outline: 2px solid #215e88;
+  outline-offset: 2px;
+}
+
+
+@media (any-hover: hover) {
+  .journal-map .art-button:enabled:hover {
+    /* Tint only the hotspot, without filtering the map behind it. */
+    background: rgb(255 240 206 / 12%);
+    filter: none;
+  }
+}

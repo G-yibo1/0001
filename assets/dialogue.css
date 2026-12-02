@@ -278,50 +278,101 @@
 .event-overlay.room-mode .event-scene-wrap,
 .event-overlay.phone-mode .event-scene-wrap{display:none!important}
 
-/* ---------- 诈骗来电：只保留手机本体 ---------- */
+/* ---------- 诈骗来电：手机悬浮在画面上方 ---------- */
 .event-phone{display:none}
+.event-overlay.phone-mode{
+  background:radial-gradient(circle at 50% 36%, rgba(12,18,26,.28) 0%, rgba(8,12,18,.72) 62%, rgba(6,9,14,.88) 100%)!important;
+}
 .event-overlay.phone-mode .event-phone{
   display:block;
-  position:absolute;
+  position:fixed;
   left:50%;
-  bottom:calc(100% + 10px);
-  height:min(43svh,372px);
-  aspect-ratio:310 / 560;
+  top:clamp(66px,8.4vh,116px);
+  height:min(47svh,398px);
+  aspect-ratio:318 / 560;
   transform:translateX(-50%);
-  filter:drop-shadow(0 14px 18px rgba(6,10,16,.55));
+  z-index:1;
+  border-radius:26px;
+  /* 外发光 + 落影都挂在整机上，图片本身不再单独位移，避免贴图错位 */
+  box-shadow:
+    0 0 0 3px rgba(16,22,30,.6),
+    0 26px 44px rgba(4,8,14,.55);
   pointer-events:none;
+  animation:dlg-phone-hover 4.2s ease-in-out infinite;
+  will-change:transform;
 }
 .event-phone img{
   display:block;
   width:100%;
   height:100%;
   object-fit:contain;
-  transform-origin:50% 80%;
+  border-radius:24px;
 }
-.event-phone.is-ringing img{animation:dlg-phone-ring .9s ease-in-out infinite}
+/* 响铃：整机轻震 + 外圈脉冲 */
+.event-phone.is-ringing{animation:dlg-phone-ring .62s steps(2,end) infinite}
+.event-phone.is-ringing::before{
+  content:"";
+  position:absolute;
+  inset:-7px;
+  border-radius:32px;
+  border:3px solid rgba(255,214,120,.9);
+  box-shadow:0 0 26px 7px rgba(255,196,92,.42),inset 0 0 18px rgba(255,224,150,.28);
+  animation:dlg-phone-glow 1.5s ease-in-out infinite;
+  pointer-events:none;
+}
+.event-phone.is-talking::before{
+  content:"";
+  position:absolute;
+  inset:-7px;
+  border-radius:32px;
+  border:3px solid rgba(126,214,138,.55);
+  box-shadow:0 0 18px 3px rgba(96,196,116,.28);
+  pointer-events:none;
+}
+/* 手机下方的落影，让它像「浮在街道上方」 */
+.event-phone::after{
+  content:"";
+  position:absolute;
+  left:6%;right:6%;bottom:-20px;height:20px;
+  border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(4,8,14,.5), rgba(4,8,14,0) 72%);
+  pointer-events:none;
+}
 .event-phone.is-ended img{filter:grayscale(.55) brightness(.82)}
 .event-phone-status{
   position:absolute;
   left:50%;
-  top:0;
-  transform:translate(-50%,-115%);
-  padding:4px 12px;
+  top:-9px;
+  transform:translate(-50%,-100%);
+  padding:3px 13px;
   border:2px solid #2f5d33;
   border-radius:999px;
-  background:#3f7a44;
-  color:#eaf6df;
+  background:linear-gradient(#5aa35e,#3f7a44);
+  color:#f1fbe6;
   font-size:12px;
   font-weight:800;
-  letter-spacing:.12em;
+  letter-spacing:.14em;
   white-space:nowrap;
-  box-shadow:0 2px 0 rgba(0,0,0,.25);
+  box-shadow:0 3px 0 rgba(16,32,18,.35);
 }
 .event-phone-status[hidden]{display:none}
+/* 来电时右侧不再重复放一遍手机截图，只留来电人名牌 */
+.event-overlay.phone-mode .event-portrait{display:none!important}
+.event-overlay.phone-mode .event-bar{grid-template-columns:minmax(0,1fr) clamp(128px,17%,200px)!important}
+.event-overlay.phone-mode .event-side{justify-content:center}
 @keyframes dlg-phone-ring{
-  0%,100%{transform:rotate(0deg) translateY(0)}
-  20%{transform:rotate(-1.6deg) translateY(-2px)}
-  45%{transform:rotate(1.6deg) translateY(0)}
-  70%{transform:rotate(-1deg) translateY(-1px)}
+  0%,100%{transform:translateX(-50%) rotate(0deg) translateY(0)}
+  25%{transform:translateX(calc(-50% - 3px)) rotate(-.9deg) translateY(-2px)}
+  50%{transform:translateX(-50%) rotate(0deg) translateY(0)}
+  75%{transform:translateX(calc(-50% + 3px)) rotate(.9deg) translateY(-2px)}
+}
+@keyframes dlg-phone-hover{
+  0%,100%{transform:translateX(-50%) translateY(0)}
+  50%{transform:translateX(-50%) translateY(-5px)}
+}
+@keyframes dlg-phone-glow{
+  0%,100%{opacity:.55}
+  50%{opacity:1}
 }
 
 /* ---------- 室内场景：对话条略矮，正文略小 ---------- */

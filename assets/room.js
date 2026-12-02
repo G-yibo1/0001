@@ -31,13 +31,32 @@
       ]
     },
     harbour: {
-      title: 'L4 · 海港城 ZARA', background: 'assets/events/harbour/zara.webp',
-      start: {x:.50,y:.62}, bounds: {left:.06,right:.94,top:.36,bottom:.64},
-      obstacles: [{left:.34,right:.52,top:.44,bottom:.58},{left:.68,right:.92,top:.57,bottom:.78}],
-      actors: [
-        ['aming','阿明','npc-aming-sad',.43,.40],['guide','商场向导','npc-guide',.23,.52],
-        ['witness','现场顾客','npc-witness',.68,.52]
+      // 2026-12-02 换成新的海港城 ZARA 室内背景图（俯视商场）
+      // 碰撞框按这张新图重量的：留出中间的过道，玩家可以像红茶冰室一样自由走动
+      title: 'L4 · 海港城 ZARA', background: 'assets/events/harbour/interior.png',
+      start: {x:.50,y:.70}, bounds: {left:.045,right:.955,top:.19,bottom:.89},
+      obstacles: [
+        {left:.02,right:.19,top:.05,bottom:.32},
+        {left:.21,right:.38,top:.06,bottom:.20},
+        {left:.38,right:.55,top:.03,bottom:.19},
+        {left:.54,right:.65,top:.05,bottom:.20},
+        {left:.64,right:.85,top:.04,bottom:.19},
+        {left:.85,right:.99,top:.18,bottom:.37},
+        {left:.27,right:.38,top:.27,bottom:.37},
+        {left:.50,right:.60,top:.27,bottom:.37},
+        {left:.67,right:.77,top:.27,bottom:.37},
+        {left:.03,right:.17,top:.38,bottom:.47},
+        {left:.22,right:.34,top:.55,bottom:.65},
+        {left:.41,right:.56,top:.43,bottom:.60},
+        {left:.63,right:.75,top:.46,bottom:.60},
+        {left:.82,right:.99,top:.56,bottom:.66},
+        {left:.60,right:.74,top:.67,bottom:.79},
+        {left:.03,right:.27,top:.72,bottom:.92},
+        {left:.43,right:.61,top:.82,bottom:.94},
+        {left:.79,right:.90,top:.77,bottom:.92}
       ],
+      // 新背景图本身已经画好阿明、向导和顾客，不再叠加旧立绘
+      actors: [],
       actorRoot: 'assets/events/harbour/'
     }
   };
@@ -84,7 +103,7 @@
     const dt = Math.min(.04, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     room.moving = false;
-    if (!document.hidden && document.querySelector('#map').classList.contains('active')) {
+    if (!document.hidden) {
       let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
       if (dx || dy) room.target = null;
@@ -155,7 +174,8 @@
   }
 
   document.addEventListener('keydown', event => {
-    if (!room || !document.querySelector('#map').classList.contains('active')) return;
+    // 新页面没有 #map 这个旧 screen，只要有 room 就直接接管方向键
+    if (!room) return;
     const key = event.key.toLowerCase();
     if (['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(key)) event.preventDefault();
     if (key === 'arrowleft' || key === 'a') keys.left = true;

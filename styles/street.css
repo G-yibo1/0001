@@ -1,0 +1,140 @@
+.street-scene {
+  --scene-ratio: 1456 / 819;
+  aspect-ratio: var(--scene-ratio);
+  overflow: clip;
+}
+
+.street-scene:focus {
+  outline: none;
+}
+
+#tsim-sha-tsui-street {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #29374b;
+  touch-action: manipulation;
+  /* 加连威老道街口的「阴天」靠 filter 过渡，进出都不要闪一下 */
+  transition: filter .7s ease;
+}
+
+#enter-tsim-sha-tsui {
+  --x: 35.5%;
+  --y: 69%;
+  --w: 12.4%;
+  --h: 8.3%;
+}
+
+#street-balloon:not([hidden]) {
+  position: absolute;
+  z-index: 1;
+  left: var(--balloon-x);
+  bottom: 9%;
+  display: block;
+  width: 4.4%;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translateX(-50%);
+  touch-action: manipulation;
+}
+
+#street-balloon img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: center bottom;
+  animation: street-balloon-float 3.7s ease-in-out infinite;
+}
+
+@media (any-hover: hover) {
+  #street-balloon:enabled:hover {
+    filter: none;
+  }
+
+  #street-balloon:enabled:hover img {
+    filter: brightness(1.08);
+  }
+}
+
+#street-balloon:focus-visible {
+  outline: 2px solid #fcffdf;
+  outline-offset: 3px;
+}
+
+.street-balloon-heart {
+  position: absolute;
+  top: 16%;
+  right: -13%;
+  color: #ec84ac;
+  text-shadow: 1px 1px #663341;
+  font-size: 1.5cqw;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.street-balloon-heart.is-bouncing {
+  animation: street-balloon-heart .78s ease-out;
+}
+
+@keyframes street-balloon-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-1.05cqw) rotate(3deg); }
+}
+
+@keyframes street-balloon-heart {
+  0% { opacity: 0; transform: translateY(0) scale(.7); }
+  28% { opacity: 1; }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-1.6cqw) scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #street-balloon img { animation: none; }
+  .street-balloon-heart.is-bouncing { opacity: 1; }
+}
+
+#street-return-title {
+  position: absolute;
+  z-index: 1;
+  left: 2.1%;
+  bottom: 2.4%;
+  padding: .45em .75em;
+  border: 1px solid #744628;
+  border-radius: .4em;
+  background: #fff0cd;
+  color: #432210;
+  font: 700 clamp(12px, 1.45cqw, 19px)/1.2 system-ui, sans-serif;
+  touch-action: manipulation;
+}
+
+#daybreak {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: #000;
+  text-align: center;
+}
+
+#daybreak[open] {
+  display: grid;
+  place-items: center;
+}
+
+#daybreak::backdrop {
+  background: transparent;
+}
+
+.daybreak-message {
+  width: 12.5vw;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}

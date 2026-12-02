@@ -4,7 +4,21 @@
   const $ = selector => document.querySelector(selector);
   const artRoot = 'assets/events/';
   // 诈骗来电只保留截图里的手机本体（陌生来电界面），不再使用整张街区分镜
-  const phoneArt = artRoot + 'phone/incoming-call.png';
+  const phoneArt = artRoot + 'phone/incoming-call.png?v=2';
+
+  // 文档《电信诈骗事件》里的「共同防骗指南」，所有结算结果都要带出来
+  const SCAM_GUIDE = [
+    '① 不轻信来电身份，先挂断再自行核实',
+    '② 不透露身份证号、银行账户、验证码等个人资料',
+    '③ 通过自己独立查找的官方渠道核实，不用对方给的电话或链接',
+    '④ 有疑问可咨询香港警方防骗易热线 18222'
+  ].join('\n');
+  // 破口大骂分支的教育提示（文档 04 节）
+  const ARGUE_LESSON = '这一支虽然没受骗，但并不鼓励和可疑来电者争吵——对方可能借此套话录音。直接挂断、独立核实更稳妥。';
+  const GUIDE_TIP = SCAM_GUIDE;
+  // 印章上的脸用 SVG 画，避免 emoji 字体染成彩色
+  const FACE_PASS = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20.6" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="17.2" cy="19.4" r="2.5" fill="currentColor"/><circle cx="30.8" cy="19.4" r="2.5" fill="currentColor"/><path d="M14.4 28.6c2.7 4.9 6.1 7.3 9.6 7.3s6.9-2.4 9.6-7.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  const FACE_FAIL = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20.6" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="17.2" cy="19.4" r="2.5" fill="currentColor"/><circle cx="30.8" cy="19.4" r="2.5" fill="currentColor"/><path d="M14.4 33.4c2.7-4.9 6.1-7.3 9.6-7.3s6.9 2.4 9.6 7.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
   const npc = {
     heroTea: 'assets/characters/daily-female-front.png',
     waiter: 'assets/characters/npcs/waiter-front.png',
@@ -91,10 +105,13 @@
   const scamNodes = {
     call: {
       art: phoneArt, speaker: '未知来电 · 中国香港', npc: phoneArt, phone: 'ring',
-      text: '9月1日 13:30。陌生来电显示对方自称香港警员，说你的入境资料异常，要求重新提交，否则可能被遣返。',
+      text: '9月1日 10:30。陌生来电显示对方自称香港警员，说你的入境资料异常，要求重新提交，否则可能被遣返。',
       foot: 'L3 尖沙咀 · 通话期间暂停游戏时间与角色移动',
       choices: [
-        { label: '拒绝接听，继续探索', result: { title: '陌生来电 · 安全拒接', record: '拒绝陌生来电，没有透露任何个人资料。', pass: true, art: phoneArt } },
+        { label: '拒绝接听，继续探索', result: {
+          title: '陌生来电 · 安全拒接',
+          record: '没有接听这通陌生来电，直接挂掉后继续逛街。经验值不变。',
+          pass: true, art: phoneArt, tip: GUIDE_TIP } },
         { label: '接听电话', next: 'first' }
       ]
     },
@@ -102,7 +119,10 @@
       art: phoneArt, speaker: '自称香港警员', npc: phoneArt, phone: 'talk',
       text: '你的身份资料可能被盗用，需要重新登记。请配合提交资料，否则可能影响入境身份。',
       choices: [
-        { label: '直接挂断电话', result: { title: '陌生来电 · 挂断核实', record: '直接挂断可疑来电，没有提供个人资料。', pass: true, art: phoneArt } },
+        { label: '直接挂断电话', result: {
+          title: '陌生来电 · 挂断核实',
+          record: '听到「入境资料异常」就挂断，没有配合提交任何资料。经验值不变。',
+          pass: true, art: phoneArt, tip: GUIDE_TIP } },
         { label: '仔细询问', next: 'second' },
         { label: '破口大骂', next: 'argue' }
       ]
@@ -111,9 +131,20 @@
       art: phoneArt, speaker: '自称香港警员', npc: phoneArt, phone: 'talk',
       text: '你的身份信息存在被盗用风险，必须马上去香港入境事务处提交资料。',
       choices: [
-        { label: '按他说的去入境事务处', result: { title: '陌生来电 · 未通过', record: '相信来电指示前往指定地点，离开原有探索路线。', xp: -1, pass: false, returnToStart: true, art: phoneArt } },
-        { label: '路程太远，想线上进行', result: { title: '陌生来电 · 未通过', record: '接受对方提出的线上办理方向，面临泄露个人资料的风险。', xp: -2, pass: false, art: phoneArt } },
-        { label: '挂断电话，独立核实', result: { title: '陌生来电 · 独立核实', record: '挂断电话，通过独立查找的官方渠道核实，没有透露资料。', pass: true, art: phoneArt } }
+        { label: '按他说的去入境事务处', result: {
+          title: '陌生来电 · 未通过',
+          record: '相信了来电的指示，放下手头的事准备去他说的地点交资料。社会实践 XP −1。\n真正的入境事务处不会打电话催你「重新提交资料」，更不会临时指定见面地点。',
+          xp: -1, pass: false, returnToStart: true, art: phoneArt,
+          tip: '为什么扣分：把「入境资料异常」这种电话通知当真，还准备按对方指定的地点去交资料。\n' + SCAM_GUIDE } },
+        { label: '路程太远，想线上进行', result: {
+          title: '陌生来电 · 未通过',
+          record: '接受了对方提出的「线上办理」，差一点按他的指引提交个人资料。社会实践 XP −2。',
+          xp: -2, pass: false, art: phoneArt,
+          tip: '为什么扣分：顺着对方给的「线上办理」走，最容易在陌生链接里交出账户和验证码。\n' + SCAM_GUIDE } },
+        { label: '挂断电话，独立核实', result: {
+          title: '陌生来电 · 独立核实',
+          record: '挂断电话，自己另外查到入境事务处的官方渠道核实，没有透露任何资料。经验值不变。',
+          pass: true, art: phoneArt, tip: GUIDE_TIP } }
       ]
     },
     argue: {
@@ -121,7 +152,11 @@
       text: '「你而家係發緊癲呀？」对方用粤语回骂，随后主动挂断电话。',
       foot: '没有受骗，但不鼓励争吵；直接挂断、独立核实更稳妥。',
       choices: [
-        { label: '结束通话，记录防骗提示', result: { title: '陌生来电 · 对方挂断', record: '对方回骂后主动挂断，没有受骗；但与可疑来电争吵并非建议做法。', pass: true, art: phoneArt, tip: '虽未受骗，但不鼓励争吵。防骗指南：不透露资料；独立查找官方渠道核实；香港警方防骗易热线 18222。' } }
+        { label: '结束通话，记下防骗提示', result: {
+          title: '陌生来电 · 对方挂断',
+          record: '对方回骂后主动挂断电话，你没有透露资料、也没有受骗。经验值不变。',
+          pass: true, art: phoneArt,
+          tip: ARGUE_LESSON + '\n\n' + GUIDE_TIP } }
       ]
     }
   };
@@ -198,12 +233,81 @@
     render(node);
   }
 
+  // 待玩家确认的结算结果（结算页显示期间 session 还留着，确认后才真正结束）
+  let settled = null;
+
   function finish(result) {
+    if (!session) return;
+    settle(result);
+  }
+
+  // 事件总结：先出一张「手账盖章」结算页，玩家点确认才真正结束事件
+  function settle(result) {
     if (!session) return;
     clearTimers();
     clearHotspots();
-    const callback = session.onFinish;
+    const overlay = $('#eventOverlay');
+    const box = $('#eventSettle');
+    // 没有结算层时的兜底：直接结束，绝不能把流程卡死
+    if (!overlay || !box) {
+      const callback = session.onFinish;
+      session = null;
+      callback?.(result);
+      return;
+    }
+    settled = result;
+    const pass = result.pass !== false;
+    const stamp = $('#settleStamp');
+    if (stamp) stamp.dataset.pass = pass ? 'true' : 'false';
+    if ($('#settleFace')) $('#settleFace').innerHTML = pass ? FACE_PASS : FACE_FAIL;
+    if ($('#settleStampText')) $('#settleStampText').textContent = pass ? '已通过' : '未通过';
+    if ($('#settleTitle')) $('#settleTitle').textContent = result.title || session.title;
+    if ($('#settleRecord')) $('#settleRecord').textContent = result.record || '';
+    const xp = $('#settleXp');
+    if (xp) {
+      const change = Number(result.xp) || 0;
+      xp.dataset.sign = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
+      xp.textContent = change
+        ? `社会实践 XP ${change > 0 ? '+' : '−'}${Math.abs(change)}`
+        : '社会实践 XP 不变';
+    }
+    const guide = $('#settleGuide');
+    if (guide) {
+      guide.hidden = !result.tip;
+      if (result.tip) {
+        if ($('#settleGuideTitle')) {
+          $('#settleGuideTitle').textContent = session.id === 'scam' ? '教育提示 · 防骗指南' : '事件提示';
+        }
+        if ($('#settleGuideText')) $('#settleGuideText').textContent = result.tip;
+      }
+    }
+    if ($('#settleConfirm')) {
+      $('#settleConfirm').textContent = session.id === 'scam' ? '记入手账，继续探索' : '确认，继续探索';
+    }
+    // 通话已结束：停掉响铃/通话光圈，手机压灰
+    const phone = $('#eventPhone');
+    if (phone) {
+      phone.classList.remove('is-ringing', 'is-talking');
+      phone.classList.add('is-ended');
+    }
+    const status = $('#eventPhoneStatus');
+    if (status) status.hidden = true;
+    box.hidden = false;
+    overlay.classList.add('settle-mode', 'open');
+  }
+
+  function confirmSettle() {
+    if (!settled) return;
+    const result = settled;
+    settled = null;
+    const callback = session?.onFinish;
     session = null;
+    const overlay = $('#eventOverlay');
+    if (overlay) overlay.classList.remove('settle-mode');
+    const box = $('#eventSettle');
+    if (box) box.hidden = true;
+    const phone = $('#eventPhone');
+    if (phone) phone.classList.remove('is-ended');
     callback?.(result);
   }
 
@@ -211,6 +315,11 @@
     if (!session) return;
     clearTimers();
     clearHotspots();
+    // 正常推进时收起上一次的结算页
+    const settleBox = $('#eventSettle');
+    if (settleBox) settleBox.hidden = true;
+    settled = null;
+    $('#eventOverlay')?.classList.remove('settle-mode');
     $('#eventTitle').textContent = session.title;
     $('#eventSpeaker').textContent = node.speaker || '旁白';
     $('#eventSceneArt').src = node.art;
@@ -221,15 +330,32 @@
     // 诈骗来电：只显示手机本体（陌生来电界面），街区分镜不再出现
     const phoneMode = session.id === 'scam';
     portrait.classList.toggle('is-caller', phoneMode);
-    // 来电事件不再提供「NPC 人物原稿」，避免把整张街区分镜再显示出来
+    const illustMode = session.id === 'chongking' || session.id === 'kaling';
+    // 来电事件不提供「NPC 人物原稿」；剧情支线也没有对应 PDF
     const refToggle = $('#eventReferenceToggle');
-    if (refToggle) refToggle.hidden = phoneMode;
+    if (refToggle) refToggle.hidden = phoneMode || illustMode;
     if (phoneMode) {
       const drawer = $('#eventReferenceDrawer');
       if (drawer) drawer.hidden = true;
     }
     const overlay = $('#eventOverlay');
     overlay.classList.toggle('phone-mode', phoneMode);
+    // 剧情支线（重庆迷境 / 加连威老道）用整屏插画 + 底部对话条
+    overlay.classList.toggle('illustration-mode', illustMode);
+    // 事件里的截图卡片：直接把文档里的旧照片 / 手帐内页当弹窗展示
+    const dossier = $('#eventDossier');
+    const card = node.card || null;
+    if (dossier) {
+      dossier.hidden = !card;
+      if (card) {
+        $('#eventDossierTitle').textContent = card.title || session.title;
+        const cardImage = $('#eventDossierImg');
+        if (cardImage.getAttribute('src') !== card.img) cardImage.src = card.img;
+        cardImage.alt = card.caption || '事件截图';
+        $('#eventDossierCaption').textContent = card.caption || '';
+      }
+    }
+    overlay.classList.toggle('dossier-mode', Boolean(card));
     const phone = $('#eventPhone');
     if (phone) {
       phone.classList.toggle('is-ringing', phoneMode && node.phone === 'ring');
@@ -432,6 +558,209 @@
     else harbourIntro();
   }
 
+  // ---------- 剧情支线（整屏插画 + 底部对话条） ----------
+  // 重庆迷境：插图直接从《港硕回忆录_重庆迷境》PDF 里抽出来，不再拿街道全景裁切凑数
+  const storyArt = {
+    rain: artRoot + 'chongking/street-rain.webp',
+    inside: artRoot + 'chongking/inside-shops-a.webp',
+    insideB: artRoot + 'chongking/inside-shops-b.webp',
+    ground: artRoot + 'chongking/corridor-ground.webp',
+    elevatorHall: artRoot + 'chongking/elevator-hall.webp',
+    elevator: artRoot + 'chongking/elevator-door.webp',
+    hotel: artRoot + 'chongking/hotel-hall.webp',
+    desk: artRoot + 'chongking/hotel-desk.webp',
+    room: artRoot + 'chongking/room.webp',
+    nathan: artRoot + 'chongking/nathan.webp',
+    clear: artRoot + 'chongking/street-clear.webp',
+    // 加连威老道：事件文档里那张干净的街道插图 + 旧照片 + 手帐内页
+    oldStreet: artRoot + 'kaling/street.webp',
+    oldPhoto: artRoot + 'kaling/old-photo.png',
+    diary: artRoot + 'kaling/diary.webp'
+  };
+  const ckPeople = {
+    hero: 'assets/characters/daily-female-front.png',
+    tout: artRoot + 'harbour/npc-witness.png',
+    boss: artRoot + 'harbour/npc-guide.png',
+    keeper: artRoot + 'harbour/npc-guide.png',
+    senior: 'assets/characters/daily-male-front.png'
+  };
+
+  // 把线性剧本展开成节点表：没有 choices 的节点自动接下一句
+  function buildLinear(items, prefix) {
+    const map = {};
+    items.forEach((item, index) => {
+      const node = { ...item };
+      if (!node.choices) {
+        node.next = index + 1 < items.length ? prefix + (index + 1) : undefined;
+      }
+      map[prefix + index] = node;
+    });
+    return map;
+  }
+
+  function startChongking() {
+    const items = [
+      { art: storyArt.rain, npc: ckPeople.hero, speaker: '旁白', foot: '第一幕 · 突如其来的大雨',
+        text: '周末下午，你一个人来尖沙咀闲逛。弥敦道上人来人往，红色出租车穿过街口，商场的电子广告牌不停闪烁。' },
+      { art: storyArt.rain, npc: ckPeople.hero, speaker: '旁白', foot: '第一幕 · 突如其来的大雨',
+        text: '天空忽然下起大雨。没有带伞的你，急忙寻找可以避雨的地方。' },
+      { art: storyArt.rain, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第一幕 · 突如其来的大雨',
+        text: '怎么突然下这么大的雨……先进去躲一会儿吧。' },
+      { art: storyArt.rain, npc: ckPeople.hero, speaker: '旁白', foot: '第一幕 · 突如其来的大雨',
+        text: '前方一栋大厦的入口聚了不少人，你跟着人流跑了进去。抬头时，才注意到金色招牌上写着「重慶大廈」。' },
+      { art: storyArt.rain, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第一幕 · 突如其来的大雨',
+        text: '重庆大厦？好像之前在网上看到过这个地方。',
+        choices: [
+          { label: '顺着人流进去看看', action: () => go('ck5') },
+          { label: '就在门口等雨停', action: () => go('ck4b') }
+        ] },
+      { art: storyArt.rain, npc: ckPeople.hero, speaker: '旁白', foot: '第一幕 · 突如其来的大雨',
+        text: '雨没有要停的意思，反而越下越密。屋檐下已经站满了人，你被挤着往里走了两步。' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '旁白', foot: '第二幕 · 仿佛进入另一个国家',
+        text: '大厦内部和外面的繁华街道截然不同。狭窄的通道两侧排列着食品店、找换店和各种商铺。' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '旁白', foot: '第二幕 · 仿佛进入另一个国家',
+        text: '货架上摆满陌生的食品与香料。来自不同国家的人穿行其中，耳边全是你听不懂的语言。' },
+      { art: storyArt.inside, npc: ckPeople.tout, speaker: '餐厅招揽员', foot: '第二幕 · 仿佛进入另一个国家',
+        text: '「Hello, my friend! Indian food? Curry?」' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '主控', foot: '第二幕 · 仿佛进入另一个国家',
+        text: '「No, thank you.」你礼貌地摇摇头，继续往里面走。' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第二幕 · 仿佛进入另一个国家',
+        text: '我明明还在香港，怎么感觉像出国了一样？' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '旁白', foot: '第三幕 · 坐错的电梯',
+        text: '你在商铺通道里绕了一圈，想找个安静的地方休息。以为楼上还有商铺，便跟着人群来到电梯等候区。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '旁白', foot: '第三幕 · 坐错的电梯',
+        text: '没有仔细确认楼层用途，你就随着其他乘客进了电梯。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '旁白', foot: '第三幕 · 坐错的电梯',
+        text: '电梯里空间狭小，金属墙面布满划痕和锈迹，灯光昏暗。机械运转声响起，你开始有点不安。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第三幕 · 坐错的电梯',
+        text: '楼上应该也是商铺吧？……不对，这里好像不是商场。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '旁白', foot: '第四幕 · 陌生的旅馆走廊',
+        text: '电梯门在身后关闭。眼前是一条狭长的走廊，墙壁斑驳，天花板上裸露着管道与电线，地面堆着纸箱和垃圾袋。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '旁白', foot: '第四幕 · 陌生的旅馆走廊',
+        text: '两侧排列着不同号码的房门，墙边停着一辆清洁推车，远处传来电视机的声音。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第四幕 · 陌生的旅馆走廊',
+        text: '等等……这里怎么全是房间？我是不是走错地方了？' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '旁白', foot: '第四幕 · 陌生的旅馆走廊',
+        text: '你拿出手机查看地图，却无法判断自己在大厦里的位置。为了问清楚怎么出去，你沿着公共走廊继续往前。' },
+      { art: storyArt.corridor, npc: ckPeople.boss, speaker: '旁白', foot: '第五幕 · 误入廉价小旅馆',
+        text: '不远处有一间亮着灯的旅馆前台。桌面上堆着登记簿、钥匙和各种杂物。' },
+      { art: storyArt.corridor, npc: ckPeople.boss, speaker: '旅馆老板', foot: '第五幕 · 误入廉价小旅馆',
+        text: '「Hello! Looking for a room? Very cheap! You can have a look.」' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '旁白', foot: '第五幕 · 误入廉价小旅馆',
+        text: '你还没来得及解释，老板已经拿出钥匙，示意你可以看看空房。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第五幕 · 误入廉价小旅馆',
+        text: '等等……我只是进来躲个雨，怎么跑到旅馆来了？',
+        choices: [
+          { label: '跟着老板看一眼房间', action: () => go('ck23') },
+          { label: '直接说明只是来避雨的', action: () => go('ck24') }
+        ] },
+      { art: storyArt.corridor, npc: ckPeople.boss, speaker: '旁白', foot: '第五幕（续）· 房间里的落差',
+        text: '房门打开，是一间极其狭小的房间。床单凌乱，墙壁发黄，墙角有潮湿的痕迹，老旧空调发出噪声。窗外几乎看不到天空。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第五幕（续）· 房间里的落差',
+        text: '这里的住宿环境和你平时熟悉的环境形成了强烈反差。你决定不再参观。' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '主控', foot: '第五幕（续）· 房间里的落差',
+        text: '「Sorry, I don’t need a room. I’m just looking for the exit.」' },
+      { art: storyArt.corridor, npc: ckPeople.hero, speaker: '旁白', foot: '第六幕 · 寻找离开的路线',
+        text: '离开旅馆后，你只想尽快回到街道，却记不清来时的路线。沿着出口标识回到电梯，再回到地面层的商铺通道。' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '旁白', foot: '第六幕 · 寻找离开的路线',
+        text: '几个相似的路口让你再次犹豫。一位正在整理货物的外国店主发现你似乎迷路了，主动开口。' },
+      { art: storyArt.inside, npc: ckPeople.keeper, speaker: '店主', foot: '第六幕 · 寻找离开的路线',
+        text: '「Are you lost?」' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '主控', foot: '第六幕 · 寻找离开的路线',
+        text: '「Excuse me, where is the exit?」' },
+      { art: storyArt.inside, npc: ckPeople.keeper, speaker: '店主', foot: '第六幕 · 寻找离开的路线',
+        text: '「Go straight, then turn left.」他用手指比了个方向，又指了指远处的门。' },
+      { art: storyArt.inside, npc: ckPeople.hero, speaker: '主控', foot: '第六幕 · 寻找离开的路线',
+        text: '「Thank you so much!」' },
+      { art: storyArt.back, npc: ckPeople.hero, speaker: '旁白', foot: '第七幕 · 重新回到弥敦道',
+        text: '沿着店主指引的方向，你终于看到了熟悉的大厦入口。走出重庆大厦时，雨已经停了。' },
+      { art: storyArt.back, npc: ckPeople.hero, speaker: '主控（内心）', foot: '第七幕 · 重新回到弥敦道',
+        text: '明明只是走进了一栋楼，却感觉去了一趟另一个国家。刚才真的有点害怕，不过最后帮我找到出口的，也是一个素不相识的人。' },
+      { art: storyArt.back, npc: ckPeople.hero, speaker: '旁白', foot: '第七幕 · 重新回到弥敦道',
+        text: '你回头望向重庆大厦。原来香港不只有繁华的商场和维港夜景，在同一座城市里，还有许多截然不同的生活方式。',
+        choices: [
+          { label: '记入手帐 · 一门之隔，两个世界',
+            result: { title: '重庆迷境 · 一门之隔，两个世界', pass: true,
+              record: '为了避雨误入重庆大厦，从陌生的商铺、坐错的电梯、昏暗的旅馆走廊，到一位陌生店主指路，重新回到弥敦道。' } }
+        ] }
+    ];
+    session.nodes = buildLinear(items, 'ck');
+    // 按《港硕回忆录_重庆迷境》PDF 的分幕，把每个节拍的背景换成文档里的原图
+    const ckArt = [
+      storyArt.rain, storyArt.rain, storyArt.rain, storyArt.rain, storyArt.rain, storyArt.rain,
+      storyArt.inside, storyArt.inside, storyArt.inside, storyArt.inside, storyArt.inside,
+      storyArt.ground, storyArt.elevatorHall, storyArt.elevator, storyArt.elevator,
+      storyArt.hotel, storyArt.hotel, storyArt.hotel, storyArt.hotel,
+      storyArt.desk, storyArt.desk, storyArt.desk, storyArt.desk,
+      storyArt.room, storyArt.room, storyArt.room,
+      storyArt.hotel, storyArt.ground,
+      storyArt.insideB, storyArt.insideB, storyArt.insideB, storyArt.insideB, storyArt.insideB,
+      storyArt.nathan, storyArt.nathan, storyArt.clear
+    ];
+    ckArt.forEach((art, index) => {
+      const node = session.nodes['ck' + index];
+      if (node && art) node.art = art;
+    });
+    // 「在门口等雨停」跳回主线
+    session.nodes.ck4b = { art: storyArt.rain, npc: ckPeople.hero, speaker: '旁白', foot: '第一幕 · 突如其来的大雨',
+      text: '雨没有要停的意思，反而越下越密。屋檐下已经站满了人，你被挤着往里走了两步，就这样走进了大厦。',
+      next: 'ck6' };
+    go('ck0');
+  }
+
+  function startKaling() {
+    const streetArt = storyArt.oldStreet;
+    const items = [
+      { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 1 · 街口的气球',
+        text: '加连威老道比弥敦道安静得多。街口的栏杆上系着一只褪色的美人鱼气球，鱼尾朝着街心。' },
+      { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 1 · 街口的气球',
+        text: '气球的绳子垂到地面，底下压着一张被雨气泡软的照片，边角已经卷起来了。' },
+      { art: streetArt, npc: ckPeople.hero, speaker: '主控（内心）', foot: '幕 1 · 街口的气球',
+        text: '是谁把照片塞在这种地方的……要不要抽出来看看？',
+        choices: [
+          { label: '抽出照片', action: () => go('kl3') },
+          { label: '先不要碰', action: () => go('kl2b') }
+        ] },
+      { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 2 · 一张泛黄的旧照片',
+        text: '照片已经泛黄，画面是一条灰调的老街：密密麻麻的招牌、骑楼、晾在窗外的衣服，都还是很多年前的样子。',
+        card: { title: '加连威老道 · 旧影', img: storyArt.oldPhoto,
+          caption: '关于这条老街，有一个骇人听闻的恐怖凶杀案。' } },
+      { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 2 · 一张泛黄的旧照片',
+        text: '照片背面用圆珠笔写了一行小字：1999，加连威老道 31 号。' },
+      { art: streetArt, npc: ckPeople.senior, speaker: '旁白', foot: '幕 3 · 街口师兄',
+        text: '你看得入神，身后传来脚步声。一个背着双肩包的男生停下来，扫了一眼你手里的照片。' },
+      { art: streetArt, npc: ckPeople.senior, speaker: '街口师兄', foot: '幕 3 · 街口师兄',
+        text: '「小心啲啦，喺呢条街执嘢返嚟睇，唔好惊咩？」' },
+      { art: streetArt, npc: ckPeople.hero, speaker: '主控', foot: '幕 3 · 街口师兄',
+        text: '照片上写着 1999 年，31 号……这条街以前发生过什么事？' },
+      { art: streetArt, npc: ckPeople.senior, speaker: '街口师兄', foot: '幕 3 · 街口师兄',
+        text: '「1999 年，就喺呢条街 31 号，一栋唐楼入面发生咗一单好出名嘅案。」' },
+      { art: streetArt, npc: ckPeople.senior, speaker: '街口师兄', foot: '幕 3 · 街口师兄',
+        text: '「案情就唔好讲得太细喇——总之当年成条街都震晒。栋楼 2012 年拆咗，起咗间酒店。有街坊讲，行过嗰度，唔好行得太夜。」' },
+      { art: streetArt, npc: ckPeople.hero, speaker: '主控', foot: '幕 3 · 街口师兄',
+        text: '……那我们现在站的这个位置，以前就是那栋唐楼？' },
+      { art: streetArt, npc: ckPeople.senior, speaker: '街口师兄', foot: '幕 3 · 街口师兄',
+        text: '「系啊。（他顿了一下）所以夜晚行呢度啲人，通常都会行快两步。」' },
+      { art: streetArt, npc: ckPeople.senior, speaker: '旁白', foot: '幕 4 · 收进手帐',
+        text: '他把照片递还给你，背起包继续往前走，很快走进了街尾的人流。' },
+      { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 4 · 收进手帐',
+        text: '回到宿舍，你把今晚的见闻记进手帐：一张旧照片、一条老街、一栋已经改成酒店的唐楼。',
+        card: { title: '港硕生活手帐 · 加连威老道小档案', img: storyArt.diary,
+          caption: '热知识 +1：不可不知的旧事 · 当年的唐楼已改建为酒店 · 城市记忆藏在街头巷尾。' },
+        choices: [
+          { label: '记入手帐 · 热知识 +1',
+            result: { title: '加连威老道 · 恐怖传闻支线', pass: true,
+              record: '在加连威老道街口的美人鱼摆件下发现一张旧照片，听街口师兄讲起 1999 年 31 号唐楼的旧案。' } }
+        ] }
+    ];
+    session.nodes = buildLinear(items, 'kl');
+    // 「先不要碰」→ 师兄替她捡起来
+    session.nodes.kl2b = { art: streetArt, npc: ckPeople.senior, speaker: '旁白', foot: '幕 2 · 一张泛黄的旧照片',
+      text: '你收回手。男生走过来，弯腰把照片从气球绳子下抽了出来，用指腹抹了抹上面的水汽。',
+      next: 'kl6' };
+    go('kl0');
+  }
+
   function start(id, options = {}) {
     cancel();
     session = { id, ...options };
@@ -440,10 +769,13 @@
       ? '../事件流程/红茶冰室-买单小突发事件.pdf#page=2&zoom=70&toolbar=0&navpanes=0'
       : id === 'harbour'
         ? '../事件流程/海港城迷踪-消失的现金.pdf#page=2&zoom=75&toolbar=0&navpanes=0'
-        : 'assets/events/phone/incoming-call.png';
+        : 'assets/events/phone/incoming-call.png?v=2';
     if ($('#eventReferenceTitle')) $('#eventReferenceTitle').textContent = id === 'tea'
       ? '红茶冰室 · NPC人物卡'
       : id === 'harbour' ? '海港城迷踪 · NPC人物页' : '陌生来电 · 原始事件分镜';
+    // 剧情支线没有对应的 PDF 原稿，隐藏「NPC人物原稿」入口
+    const toggle = $('#eventReferenceToggle');
+    if (toggle) toggle.hidden = id === 'chongking' || id === 'kaling';
     if (id === 'tea') {
       session.title = '红茶冰室 · 买单小突发事件';
       session.nodes = teaNodes();
@@ -455,6 +787,12 @@
     } else if (id === 'harbour') {
       session.title = '海港城迷踪 · 消失的现金';
       startHarbour(options.progress);
+    } else if (id === 'chongking') {
+      session.title = '重庆迷境 · 一门之隔，两个世界';
+      startChongking();
+    } else if (id === 'kaling') {
+      session.title = '加连威老道 · 恐怖传闻支线';
+      startKaling();
     }
   }
 
@@ -462,13 +800,23 @@
     clearTimers();
     clearHotspots();
     typing = { full: '', done: true };
+    settled = null;
     const overlay = $('#eventOverlay');
-    if (overlay) overlay.classList.remove('phone-mode');
+    if (overlay) {
+      overlay.classList.remove('phone-mode', 'illustration-mode', 'dossier-mode', 'settle-mode');
+    }
+    const dossier = $('#eventDossier');
+    if (dossier) dossier.hidden = true;
+    const settleBox = $('#eventSettle');
+    if (settleBox) settleBox.hidden = true;
+    const phone = $('#eventPhone');
+    if (phone) phone.classList.remove('is-ended');
     session = null;
   }
 
   // 点对话条：正在打字就先出全文；只有单一选项时则直接继续（多选项必须自己选，避免误触）
   function advance() {
+    if (settled) { confirmSettle(); return; }
     if (!session) return;
     if (!typing.done) {
       finishTyping();
@@ -493,6 +841,8 @@
     if (!session || !$('#eventOverlay').classList.contains('open')) return;
     if (event.key === 'Escape') {
       event.preventDefault();
+      // 结算页上按 Esc 视同「确认」，避免把总结页卡住
+      if (settled) { confirmSettle(); return; }
       const callback = session.onCancel;
       cancel();
       callback?.();
@@ -502,6 +852,13 @@
       event.preventDefault();
       advance();
     }
+  });
+
+  // 结算页确认按钮
+  $('#settleConfirm')?.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    confirmSettle();
   });
 
   window.StoryEngine = {

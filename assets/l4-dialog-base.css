@@ -1,0 +1,32 @@
+/* 事件浮层的基础盒模型（从 0001 的 adventure.css 抽出，
+   只保留 .event-* 相关规则，避免把旧街道/地图样式带进新页面） */
+.event-overlay{position:fixed;z-index:150;inset:0;display:none;place-items:center;padding:18px;background:rgba(15,28,30,.72)}
+.event-overlay.open{display:grid}
+.event-dialog{width:min(720px,100%);border:4px solid #263d35;background:#f7efdb;box-shadow:10px 10px 0 rgba(0,0,0,.32);color:#263d35}
+.event-top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#315347;color:#f7efdb;font:700 12px monospace}
+.event-top button{width:34px;height:34px;border:2px solid #f7efdb;background:transparent;color:#f7efdb;font-size:21px}
+.event-body{display:grid;grid-template-columns:104px 1fr;gap:14px;padding:18px 18px 12px}
+.event-portrait{display:grid;place-items:center;align-self:start;min-height:100px;border:3px solid #315347;background:#e2d7b7;font-size:42px;image-rendering:pixelated}
+.event-speaker{margin:0 0 6px;color:#8a583e;font-size:12px;font-weight:900}
+.event-line{min-height:58px;margin:0;font-size:15px;line-height:1.75;white-space:pre-line}
+.event-options{display:grid;gap:8px;padding:6px 18px 18px}
+.event-choice{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:2px solid #718b79;background:#fff9e9;color:#263d35;text-align:left;padding:8px 10px;font-weight:800}
+.event-choice:hover,.event-choice:focus-visible{border-color:#263d35;background:#e9dfb9;outline:0}
+.event-choice b{display:grid;place-items:center;flex:0 0 25px;height:25px;border:2px solid #315347;background:#efca78;font:700 12px monospace}
+.event-foot{padding:9px 18px;border-top:1px solid #c9c4a8;color:#52675b;font-size:11px;line-height:1.6}
+.event-stamp{display:inline-block;margin-left:8px;padding:3px 7px;border:2px solid #315347;background:#d9e8d0;color:#315347;font-weight:900}
+.event-top-actions{display:flex;align-items:center;gap:7px}
+.event-top-actions #eventReferenceToggle{width:auto;height:30px;padding:0 10px;font-size:10px;font-weight:800}
+.event-reference-drawer[hidden]{display:none}
+.event-reference-drawer{position:fixed;z-index:170;top:64px;right:14px;width:min(380px,42vw);height:min(78svh,700px);display:flex;flex-direction:column;border:4px solid #63452f;background:#f2e1bb;box-shadow:8px 8px 0 rgba(26,31,24,.4)}
+.event-reference-drawer>header{height:38px;flex:0 0 38px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:#774a30;color:#fff0cc;font:700 10px monospace}
+.event-reference-drawer>header button{width:26px;height:26px;border:2px solid #ebd6a8;background:transparent;color:#fff0cc;font-size:17px}
+.event-reference-drawer iframe{width:100%;height:100%;flex:1;border:0;background:#f7efdb}
+@media(max-width:760px){
+  .event-reference-drawer{top:52px;right:8px;width:min(90vw,360px);height:68svh}
+  .event-top-actions #eventReferenceToggle{padding:0 6px;font-size:9px}
+  .event-body{grid-template-columns:64px 1fr;gap:9px;padding:12px}
+  .event-portrait{min-height:70px;font-size:30px}
+  .event-line{font-size:13px}
+  .event-options{padding:4px 12px 12px}
+}
