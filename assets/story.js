@@ -4,7 +4,7 @@
   const $ = selector => document.querySelector(selector);
   const artRoot = 'assets/events/';
   // 诈骗来电只保留截图里的手机本体（陌生来电界面），不再使用整张街区分镜
-  const phoneArt = artRoot + 'phone/incoming-call-enclosed.webp';
+  const phoneArt = artRoot + 'phone/incoming-call.png?v=2';
 
   // 文档《电信诈骗事件》里的「共同防骗指南」，所有结算结果都要带出来
   const SCAM_GUIDE = [
@@ -19,21 +19,16 @@
   // 印章上的脸用 SVG 画，避免 emoji 字体染成彩色
   const FACE_PASS = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20.6" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="17.2" cy="19.4" r="2.5" fill="currentColor"/><circle cx="30.8" cy="19.4" r="2.5" fill="currentColor"/><path d="M14.4 28.6c2.7 4.9 6.1 7.3 9.6 7.3s6.9-2.4 9.6-7.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
   const FACE_FAIL = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20.6" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="17.2" cy="19.4" r="2.5" fill="currentColor"/><circle cx="30.8" cy="19.4" r="2.5" fill="currentColor"/><path d="M14.4 33.4c2.7-4.9 6.1-7.3 9.6-7.3s6.9 2.4 9.6 7.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-  function playerPortrait() {
-    return creator.gender === '男性'
-      ? 'assets/characters/daily-male-front.png'
-      : 'assets/office/office-player-portrait.png';
-  }
-
   const npc = {
-    get heroTea() { return playerPortrait(); },
-    waiter: artRoot + 'tea/waiter-portrait.webp',
-    cashierTea: artRoot + 'tea/cashier-portrait.webp',
-    granny: artRoot + 'tea/granny-dialogue.webp',
-    get heroHarbour() { return playerPortrait(); },
-    aming: artRoot + 'harbour/npc-aming-dialogue.webp',
-    guide: artRoot + 'harbour/npc-guide-dialogue.webp',
-    witness: artRoot + 'harbour/npc-witness-dialogue.webp'
+    heroTea: 'assets/characters/daily-female-front.png',
+    waiter: 'assets/characters/npcs/waiter-front.png',
+    cashierTea: 'assets/characters/npcs/cashier-front.png',
+    granny: 'assets/characters/npcs/granny-front.png',
+    heroHarbour: artRoot + 'harbour/npc-hero.png?v=3',
+    amingSad: artRoot + 'harbour/npc-aming-sad.png?v=3',
+    amingHappy: artRoot + 'harbour/npc-aming-happy.png?v=3',
+    guide: artRoot + 'harbour/npc-guide.png?v=3',
+    witness: artRoot + 'harbour/npc-witness.png?v=3'
   };
 
   let session = null;
@@ -110,7 +105,7 @@
   const scamNodes = {
     call: {
       art: phoneArt, speaker: '未知来电 · 中国香港', npc: phoneArt, phone: 'ring',
-      text: '陌生来电显示对方自称香港警员，说你的入境资料异常，要求重新提交，否则可能被遣返。',
+      text: '9月1日 10:30。陌生来电显示对方自称香港警员，说你的入境资料异常，要求重新提交，否则可能被遣返。',
       foot: 'L3 尖沙咀 · 通话期间暂停游戏时间与角色移动',
       choices: [
         { label: '拒绝接听，继续探索', result: {
@@ -166,12 +161,7 @@
     }
   };
 
-  const femaleSpeakers = new Set(['拼桌老奶奶', '导购', '线索 NPC · 目击者']);
-  const maleSpeakers = new Set(['点单服务员', '柜台店员', '阿明', '店主', '旅馆老板', '街口师兄', '餐厅招揽员']);
-
   function clearTimers() {
-    session?.onVoice?.();
-    session?.onCallerVoice?.(false);
     clearInterval(typeTimer);
     clearTimeout(autoTimer);
     typeTimer = null;
@@ -207,20 +197,17 @@
         clearInterval(typeTimer);
         typeTimer = null;
         typing.done = true;
-        session?.onVoice?.();
       }
     }, 20);
     if (!text.length) typing.done = true;
   }
 
-  function choice(label, action, completed = false) {
+  function choice(label, action) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'event-choice';
     button.innerHTML = `<b>${$('#eventOptions').children.length + 1}</b><span>${label}</span>`;
     button.onclick = action;
-    button.disabled = completed;
-    button.classList.toggle('is-complete', completed);
     $('#eventOptions').appendChild(button);
   }
 
@@ -234,7 +221,7 @@
     if (!session) return;
     if (id === 'FINISH_TEA') {
       finish({
-        title: '冰室初体验', xp: 15, xpCategory: '美食', pass: true, art: artRoot + 'tea/frames/f36.jpg',
+        title: '红茶冰室 · 买单小突发事件', pass: true, art: artRoot + 'tea/frames/f36.jpg',
         record: '今天第一次跟人搭台。买单时说了半天，最后是菜单帮了我。',
         tip: '事件完成 · 萝卜牛腩与冻柠茶已结账，可从入口返回 L3。'
       });
@@ -243,21 +230,15 @@
     const node = session.nodes[id];
     if (!node) return;
     session.nodeId = id;
-    const talked = session.id === 'chongking' && ['餐厅招揽员', '旅馆老板', '店主'].includes(node.speaker);
-    session.onProgress?.(talked ? { nodeId: id, talked: true } : { nodeId: id });
     render(node);
-    const pickup = session.id === "tea" && id === "t20" ? "receipt"
-      : session.id === "kaling" && (id === "kl3" || id === "kl12") ? "photo" : undefined;
-    if (pickup) session.onPickup?.(pickup);
   }
 
   // 待玩家确认的结算结果（结算页显示期间 session 还留着，确认后才真正结束）
   let settled = null;
-  let continueLine;
 
   function finish(result) {
     if (!session) return;
-    settle(session.replay ? { ...result, xp: 0 } : result);
+    settle(result);
   }
 
   // 事件总结：先出一张「手账盖章」结算页，玩家点确认才真正结束事件
@@ -275,7 +256,6 @@
       return;
     }
     settled = result;
-    session.onSettle?.(result);
     const pass = result.pass !== false;
     const stamp = $('#settleStamp');
     if (stamp) stamp.dataset.pass = pass ? 'true' : 'false';
@@ -288,7 +268,7 @@
       const change = Number(result.xp) || 0;
       xp.dataset.sign = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
       xp.textContent = change
-        ? `${result.xpCategory || "社会实践"} XP ${change > 0 ? '+' : '−'}${Math.abs(change)}`
+        ? `社会实践 XP ${change > 0 ? '+' : '−'}${Math.abs(change)}`
         : '社会实践 XP 不变';
     }
     const guide = $('#settleGuide');
@@ -302,7 +282,7 @@
       }
     }
     if ($('#settleConfirm')) {
-      $('#settleConfirm').textContent = session.id === 'scam' ? '记入手账，继续探索' : '返回街景';
+      $('#settleConfirm').textContent = session.id === 'scam' ? '记入手账，继续探索' : '确认，继续探索';
     }
     // 通话已结束：停掉响铃/通话光圈，手机压灰
     const phone = $('#eventPhone');
@@ -339,27 +319,16 @@
     const settleBox = $('#eventSettle');
     if (settleBox) settleBox.hidden = true;
     settled = null;
-    continueLine = undefined;
     $('#eventOverlay')?.classList.remove('settle-mode');
     $('#eventTitle').textContent = session.title;
     $('#eventSpeaker').textContent = node.speaker || '旁白';
     $('#eventSceneArt').src = node.art;
     $('#eventSceneArt').alt = `${session.title} · ${node.speaker || '场景'}`;
     const portrait = $('#eventNpcAvatar');
-    const speaker = node.speaker || '旁白';
-    const playerSpeaking = speaker === '主控' || speaker === '主控（内心）';
-    const spokenPortrait = playerSpeaking ? playerPortrait() : node.npc;
-    const hasPortrait = Boolean(spokenPortrait) && speaker !== '旁白'
-      && speaker !== '寻物调查' && !speaker.startsWith('系统') && session.id !== 'scam';
-    portrait.hidden = !hasPortrait;
-    portrait.closest('.event-portrait').hidden = !hasPortrait;
-    if (hasPortrait) portrait.src = spokenPortrait;
-    $('#eventOverlay').classList.toggle('no-speaker-portrait', !hasPortrait);
-    portrait.classList.toggle('office-matched-portrait', playerSpeaking && creator.gender !== '男性');
+    portrait.src = node.npc || node.art;
     portrait.alt = `${node.speaker || '事件'}人物立绘`;
     // 诈骗来电：只显示手机本体（陌生来电界面），街区分镜不再出现
     const phoneMode = session.id === 'scam';
-    if (phoneMode && node.phone === 'talk') session.onCallerVoice?.(true);
     portrait.classList.toggle('is-caller', phoneMode);
     const illustMode = session.id === 'chongking' || session.id === 'kaling';
     // 来电事件不提供「NPC 人物原稿」；剧情支线也没有对应 PDF
@@ -373,12 +342,18 @@
     overlay.classList.toggle('phone-mode', phoneMode);
     // 剧情支线（重庆迷境 / 加连威老道）用整屏插画 + 底部对话条
     overlay.classList.toggle('illustration-mode', illustMode);
+    // 事件里的截图卡片：直接把文档里的旧照片 / 手帐内页当弹窗展示
     const dossier = $('#eventDossier');
-    const card = node.card;
-    dossier.hidden = !card;
-    if (card) {
-      if (dossier.getAttribute('src') !== card.img) dossier.src = card.img;
-      dossier.alt = card.title;
+    const card = node.card || null;
+    if (dossier) {
+      dossier.hidden = !card;
+      if (card) {
+        $('#eventDossierTitle').textContent = card.title || session.title;
+        const cardImage = $('#eventDossierImg');
+        if (cardImage.getAttribute('src') !== card.img) cardImage.src = card.img;
+        cardImage.alt = card.caption || '事件截图';
+        $('#eventDossierCaption').textContent = card.caption || '';
+      }
     }
     overlay.classList.toggle('dossier-mode', Boolean(card));
     const phone = $('#eventPhone');
@@ -396,50 +371,27 @@
         status.hidden = node.phone !== 'talk';
       }
     }
-    overlay.classList.toggle('linear-intro', Boolean(node.clickAnywhere));
+    $('#eventFoot').textContent = node.foot || '移动和游戏时间已暂停 · 点击继续或按空格';
     $('#eventOptions').innerHTML = '';
     setText(node.text || '');
-    if (!phoneMode && node.text) {
-      const voice = speaker === '主控' ? (creator.gender === '男性' ? 'male' : 'female')
-        : femaleSpeakers.has(speaker) ? 'female' : maleSpeakers.has(speaker) ? 'male' : undefined;
-      if (voice) session.onVoice?.(voice);
-    }
     overlay.classList.add('open');
 
-    if (node.choices?.length === 1 && node.choices[0].label === '继续') {
-      continueLine = () => applyChoice(node.choices[0]);
-    } else if (node.choices) {
+    if (node.choices) {
       node.choices.forEach(item => {
-        choice(item.label, () => applyChoice(item));
+        choice(item.label, () => {
+          if (item.wrong) {
+            $('#eventFoot').textContent = item.wrong;
+            return;
+          }
+          if (item.result) finish(item.result);
+          else if (item.action) item.action();
+          else if (item.next) go(item.next);
+        });
       });
-    } else if (node.next === 'FINISH_TEA') {
-      choice('确认结账，记入手账', () => go(node.next));
     } else if (node.next) {
-      continueLine = () => go(node.next);
+      choice(node.next === 'FINISH_TEA' ? '确认结账，记入手账' : '继续', () => go(node.next));
     }
     if (node.auto) autoTimer = setTimeout(() => go(node.next), node.auto);
-  }
-
-  function applyChoice(item) {
-    if (session?.id === 'scam' && $('#eventPhone').classList.contains('is-ringing')) {
-      const response = item === scamNodes.call.choices[0] ? 'decline' : 'accept';
-      session.onIncomingResponse?.(response);
-    }
-    if (item.wrong) {
-      setText(item.wrong);
-      return;
-    }
-    if (item.result) finish(item.result);
-    else if (item.action) item.action();
-    else if (item.next) go(item.next);
-  }
-
-  for (const [id, index] of [['phone-accept', 1], ['phone-decline', 0]]) {
-    $('#' + id).addEventListener('click', () => {
-      if (session?.id === 'scam' && !settled && $('#eventPhone').classList.contains('is-ringing')) {
-        applyChoice(scamNodes.call.choices[index]);
-      }
-    });
   }
 
   function showHarbourLine(speaker, text, portrait, next = harbourHub, foot) {
@@ -447,40 +399,36 @@
   }
 
   function harbourIntro() {
-    session.onProgress?.({ introduction: 'harbourIntro' });
     render({
       art: artRoot + 'harbour/exterior.webp', speaker: '主控（内心）', npc: npc.heroHarbour,
       text: '广东道这边就是海港城了。ZARA 今天开始七折，趁周末来挑件过冬的风衣。',
       foot: '【系统】新区域解锁——海港城　【操作】进入商场',
-      clickAnywhere: true, choices: [{ label: '继续', action: harbourMall }]
+      choices: [{ label: '沿入口进入海港城（空格）', action: harbourMall }]
     });
   }
 
   function harbourMall() {
-    session.onProgress?.({ introduction: 'harbourMall' });
     render({
       art: artRoot + 'harbour/mall.webp', speaker: '主控（内心）', npc: npc.heroHarbour,
       text: 'ZARA 在那边，门口果然挂着 SALE 30% 的牌子，希望码数还全。',
       foot: '【系统】目标更新——进入 ZARA 挑选风衣',
-      clickAnywhere: true, choices: [{ label: '继续', action: harbourAnomaly }]
+      choices: [{ label: '移动至 ZARA 门口，跨过门槛', action: harbourAnomaly }]
     });
   }
 
   function harbourAnomaly() {
-    session.onProgress?.({ introduction: 'harbourAnomaly' });
     render({
-      art: artRoot + 'harbour/zara.webp', speaker: '主控（内心）', npc: npc.aming,
+      art: artRoot + 'harbour/zara.webp', speaker: '主控（内心）', npc: npc.amingSad,
       text: '嗯？那个男生怎么急得快哭了，地上也没看到他掉了什么。',
       foot: '【系统】触发支线事件——消失的现金　阿明头顶出现「！」',
-      clickAnywhere: true, choices: [{ label: '继续', action: harbourRequest }]
+      choices: [{ label: '走近阿明，点击角色对话', action: harbourRequest }]
     });
   }
 
   function harbourRequest() {
-    session.onProgress?.({ introduction: 'harbourRequest' });
-    showHarbourLine('阿明', '同学……你有没有看到一个牛皮纸信封？我换的几千块港币全在里面。', npc.aming, () => {
+    showHarbourLine('阿明', '同学……你有没有看到一个牛皮纸信封？我换的几千块港币全在里面。', npc.amingSad, () => {
       showHarbourLine('主控', '你先别急，还记得最后一次拿信封是在哪儿吗？', npc.heroHarbour, () => {
-        showHarbourLine('阿明', '我想给我爸挑件风衣，在镜子前试穿的时候信封还在，一摸口袋就没了……那是我攒了大半年的钱。', npc.aming, () => {
+        showHarbourLine('阿明', '我想给我爸挑件风衣，在镜子前试穿的时候信封还在，一摸口袋就没了……那是我攒了大半年的钱。', npc.amingSad, () => {
           showHarbourLine('主控', '我帮你一起找。你留在这儿，万一有人捡到送回来呢。', npc.heroHarbour, () => {
             session.harbour.accepted = true;
             save();
@@ -496,26 +444,23 @@
     const h = session.harbour;
     save();
     render({
-      art: artRoot + 'harbour/zara.webp', speaker: '寻物调查', npc: h.envelope ? npc.heroHarbour : npc.aming,
+      art: artRoot + 'harbour/zara.webp', speaker: '寻物调查', npc: h.envelope ? npc.heroHarbour : npc.amingSad,
       text: h.envelope ? '已经找到牛皮纸信封。把它还给阿明吧。' : `向店内带「？」的角色询问线索（${h.clues.size}/2），再搜查风衣模特。`,
       foot: h.clues.size === 2 ? '两条线索已收齐 · 风衣模特已金色高亮，可连续搜查两次' : '收集两条线索后才会解锁风衣模特；点错不扣时间、不影响流程'
     });
     $('#eventOptions').innerHTML = '';
     const count = h.clues.size;
-    const entries = [
-      ['询问导购', talkGuide, h.clues.has('guide')],
-      ['询问目击者', talkWitness, h.clues.has('witness')],
-      [count === 2 ? `搜查风衣模特（${h.search}/2）` : '风衣模特（需要两条线索）', () => {
-        if (count < 2) { setText('还没有足够线索。先分别询问导购和目击者。'); return; }
-        searchMannequin();
-      }, h.envelope],
-      ['查看其他衣架', () => setText('这里只有叠好的衣服。') ]
-    ];
-    if (h.envelope && !h.returned) entries.unshift(['把牛皮纸信封还给阿明', returnEnvelope]);
-    entries.sort((a, b) => Number(Boolean(a[2])) - Number(Boolean(b[2])));
-    for (const [label, action, completed] of entries) {
-      choice(completed ? `✓ ${label}` : label, action, completed);
-    }
+    choice(`${h.clues.has('guide') ? '✓' : '？'} 询问导购`, talkGuide);
+    choice(`${h.clues.has('witness') ? '✓' : '？'} 询问目击者`, talkWitness);
+    choice(count === 2 ? `✨ 搜查风衣模特（${h.search}/2）` : '🔒 风衣模特（需要两条线索）', () => {
+      if (count < 2) {
+        $('#eventFoot').textContent = '还没有足够线索。先分别询问导购和目击者。';
+        return;
+      }
+      searchMannequin();
+    });
+    choice('查看其他衣架', () => { $('#eventFoot').textContent = '这里只有叠好的衣服。没有惩罚，把注意力放回风衣模特。'; });
+    if (h.envelope && !h.returned) choice('把牛皮纸信封还给阿明', returnEnvelope);
     addHarbourHotspots();
   }
 
@@ -527,11 +472,10 @@
       ['guide', '？导购', 17, 49, talkGuide],
       ['witness', '？目击者', 79, 48, talkWitness],
       ['mannequin', '风衣模特', 52, 37, searchMannequin],
-      ['rack', '其他衣架', 88, 61, () => { setText('这里只有叠好的衣服。'); }]
+      ['rack', '其他衣架', 88, 61, () => { $('#eventFoot').textContent = '这里只有叠好的衣服。'; }]
     ];
     points.forEach(([id, label, x, y, action]) => {
-      const h = session.harbour;
-      if (h.clues.has(id) || id === 'mannequin' && (h.clues.size < 2 || h.envelope)) return;
+      if (id === 'mannequin' && session.harbour.clues.size < 2) return;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `scene-hotspot ${id === 'mannequin' ? 'highlight' : ''}`;
@@ -564,7 +508,7 @@
   function searchMannequin() {
     const h = session.harbour;
     if (h.clues.size < 2 || h.envelope) {
-      setText(h.envelope ? '信封已经找到了，把它还给阿明吧。' : '先收集两条线索。');
+      $('#eventFoot').textContent = h.envelope ? '信封已经找到了，把它还给阿明吧。' : '先收集两条线索。';
       return;
     }
     if (h.search === 0) {
@@ -585,9 +529,9 @@
     showHarbourLine('主控', '阿明，你看看这个是不是你的？', npc.heroHarbour, () => {
       session.harbour.returned = true;
       save();
-      showHarbourLine('阿明', '是它！钱一分都没少！真的太谢谢你了！', npc.aming, () => {
+      showHarbourLine('阿明', '是它！钱一分都没少！真的太谢谢你了！', npc.amingHappy, () => {
         showHarbourLine('主控', '下次外套口袋记得拉拉链，快收好吧。', npc.heroHarbour, () => {
-          showHarbourLine('阿明', '你手里是不是也挑了衣服？走，我帮你结账，就当谢礼，不许拒绝！', npc.aming, cashierEnding, '【系统】阿明状态更新：伤心 → 开心；前往收银台触发结局。');
+          showHarbourLine('阿明', '你手里是不是也挑了衣服？走，我帮你结账，就当谢礼，不许拒绝！', npc.amingHappy, cashierEnding, '【系统】阿明状态更新：伤心 → 开心；前往收银台触发结局。');
         });
       });
     });
@@ -595,8 +539,8 @@
 
   function cashierEnding() {
     showHarbourLine('导购', '您好，两件一起结账吗？', npc.guide, () => {
-      showHarbourLine('阿明', '她那件我来付。加个联系方式吧，以后在香港还能互相照应。', npc.aming, () => finish({
-        title: '海港城迷踪 · 意外的谢礼', pass: true, xp: 2, xpCategory: '社会实践', art: artRoot + 'harbour/zara.webp',
+      showHarbourLine('阿明', '她那件我来付。加个联系方式吧，以后在香港还能互相照应。', npc.amingHappy, () => finish({
+        title: '海港城迷踪 · 意外的谢礼', pass: true, art: artRoot + 'harbour/zara.webp',
         record: '帮阿明找回现金。本来只想买件打折风衣，结果还交到了朋友。\n奖励：所选风衣免单；成就「海港城活雷锋」；道具「阿明的联系方式」。',
         tip: '任务完成 · 风衣免单 · 成就「海港城活雷锋」 · 道具「阿明的联系方式」已存入背包',
         achievement: '海港城活雷锋', items: ['牛皮纸信封（已归还）', '阿明的联系方式', '风衣免单']
@@ -610,9 +554,8 @@
       accepted: Boolean(progress?.accepted), clues: new Set(progress?.clues || []),
       search: progress?.search || 0, envelope: Boolean(progress?.envelope), returned: Boolean(progress?.returned)
     };
-    if (session.harbour.returned) cashierEnding();
-    else if (session.harbour.accepted) harbourHub();
-    else ({ harbourMall, harbourAnomaly, harbourRequest }[progress?.introduction] ?? harbourIntro)();
+    if (session.harbour.accepted) harbourHub();
+    else harbourIntro();
   }
 
   // ---------- 剧情支线（整屏插画 + 底部对话条） ----------
@@ -629,16 +572,17 @@
     room: artRoot + 'chongking/room.webp',
     nathan: artRoot + 'chongking/nathan.webp',
     clear: artRoot + 'chongking/street-clear.webp',
-    // 加连威老道：事件文档里那张干净的街道插图 + 旧照片
+    // 加连威老道：事件文档里那张干净的街道插图 + 旧照片 + 手帐内页
     oldStreet: artRoot + 'kaling/street.webp',
-    oldPhoto: artRoot + 'kaling/old-photo.png'
+    oldPhoto: artRoot + 'kaling/old-photo.png',
+    diary: artRoot + 'kaling/diary.webp'
   };
   const ckPeople = {
-    get hero() { return playerPortrait(); },
-    tout: artRoot + 'chongking/restaurant-tout-dialogue.webp',
-    boss: artRoot + 'chongking/hotel-owner-dialogue.webp',
-    keeper: artRoot + 'chongking/shopkeeper-dialogue.webp',
-    senior: artRoot + 'kaling/street-senior-dialogue.webp'
+    hero: 'assets/characters/daily-female-front.png',
+    tout: artRoot + 'harbour/npc-witness.png',
+    boss: artRoot + 'harbour/npc-guide.png',
+    keeper: artRoot + 'harbour/npc-guide.png',
+    senior: 'assets/characters/daily-male-front.png'
   };
 
   // 把线性剧本展开成节点表：没有 choices 的节点自动接下一句
@@ -736,7 +680,7 @@
         text: '你回头望向重庆大厦。原来香港不只有繁华的商场和维港夜景，在同一座城市里，还有许多截然不同的生活方式。',
         choices: [
           { label: '记入手帐 · 一门之隔，两个世界',
-            result: { title: '重庆迷境 · 一门之隔，两个世界', pass: true, xp: 2,
+            result: { title: '重庆迷境 · 一门之隔，两个世界', pass: true,
               record: '为了避雨误入重庆大厦，从陌生的商铺、坐错的电梯、昏暗的旅馆走廊，到一位陌生店主指路，重新回到弥敦道。' } }
         ] }
     ];
@@ -761,7 +705,7 @@
     session.nodes.ck4b = { art: storyArt.rain, npc: ckPeople.hero, speaker: '旁白', foot: '第一幕 · 突如其来的大雨',
       text: '雨没有要停的意思，反而越下越密。屋檐下已经站满了人，你被挤着往里走了两步，就这样走进了大厦。',
       next: 'ck6' };
-    go(session.nodes[session.progress?.nodeId] ? session.progress.nodeId : 'ck0');
+    go('ck0');
   }
 
   function startKaling() {
@@ -779,7 +723,8 @@
         ] },
       { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 2 · 一张泛黄的旧照片',
         text: '照片已经泛黄，画面是一条灰调的老街：密密麻麻的招牌、骑楼、晾在窗外的衣服，都还是很多年前的样子。',
-        card: { title: '加连威老道 · 旧影', img: storyArt.oldPhoto } },
+        card: { title: '加连威老道 · 旧影', img: storyArt.oldPhoto,
+          caption: '关于这条老街，有一个骇人听闻的恐怖凶杀案。' } },
       { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 2 · 一张泛黄的旧照片',
         text: '照片背面用圆珠笔写了一行小字：1999，加连威老道 31 号。' },
       { art: streetArt, npc: ckPeople.senior, speaker: '旁白', foot: '幕 3 · 街口师兄',
@@ -800,9 +745,11 @@
         text: '他把照片递还给你，背起包继续往前走，很快走进了街尾的人流。' },
       { art: streetArt, npc: ckPeople.hero, speaker: '旁白', foot: '幕 4 · 收进手帐',
         text: '回到宿舍，你把今晚的见闻记进手帐：一张旧照片、一条老街、一栋已经改成酒店的唐楼。',
+        card: { title: '港硕生活手帐 · 加连威老道小档案', img: storyArt.diary,
+          caption: '热知识 +1：不可不知的旧事 · 当年的唐楼已改建为酒店 · 城市记忆藏在街头巷尾。' },
         choices: [
           { label: '记入手帐 · 热知识 +1',
-            result: { title: '加连威老道 · 恐怖传闻支线', pass: true, xp: 2,
+            result: { title: '加连威老道 · 恐怖传闻支线', pass: true,
               record: '在加连威老道街口的美人鱼摆件下发现一张旧照片，听街口师兄讲起 1999 年 31 号唐楼的旧案。' } }
         ] }
     ];
@@ -811,19 +758,18 @@
     session.nodes.kl2b = { art: streetArt, npc: ckPeople.senior, speaker: '旁白', foot: '幕 2 · 一张泛黄的旧照片',
       text: '你收回手。男生走过来，弯腰把照片从气球绳子下抽了出来，用指腹抹了抹上面的水汽。',
       next: 'kl6' };
-    go(session.nodes[session.progress?.nodeId] ? session.progress.nodeId : 'kl0');
+    go('kl0');
   }
 
   function start(id, options = {}) {
     cancel();
     session = { id, ...options };
-    $('#eventOverlay').classList.toggle('chongking-mode', id === 'chongking' || id === 'kaling');
     const reference = $('#eventReferenceFrame');
     if (reference) reference.dataset.referenceSrc = id === 'tea'
       ? '../事件流程/红茶冰室-买单小突发事件.pdf#page=2&zoom=70&toolbar=0&navpanes=0'
       : id === 'harbour'
         ? '../事件流程/海港城迷踪-消失的现金.pdf#page=2&zoom=75&toolbar=0&navpanes=0'
-        : 'assets/events/phone/incoming-call-enclosed.webp';
+        : 'assets/events/phone/incoming-call.png?v=2';
     if ($('#eventReferenceTitle')) $('#eventReferenceTitle').textContent = id === 'tea'
       ? '红茶冰室 · NPC人物卡'
       : id === 'harbour' ? '海港城迷踪 · NPC人物页' : '陌生来电 · 原始事件分镜';
@@ -833,7 +779,7 @@
     if (id === 'tea') {
       session.title = '红茶冰室 · 买单小突发事件';
       session.nodes = teaNodes();
-      go(session.nodes[session.progress?.nodeId] ? session.progress.nodeId : 't1');
+      go('t1');
     } else if (id === 'scam') {
       session.title = '陌生来电 · 反诈骗情景模拟';
       session.nodes = scamNodes;
@@ -855,21 +801,20 @@
     clearHotspots();
     typing = { full: '', done: true };
     settled = null;
-    continueLine = undefined;
     const overlay = $('#eventOverlay');
     if (overlay) {
-      overlay.classList.remove('phone-mode', 'illustration-mode', 'dossier-mode', 'settle-mode', 'chongking-mode', 'linear-intro', 'no-speaker-portrait');
+      overlay.classList.remove('phone-mode', 'illustration-mode', 'dossier-mode', 'settle-mode');
     }
     const dossier = $('#eventDossier');
     if (dossier) dossier.hidden = true;
     const settleBox = $('#eventSettle');
     if (settleBox) settleBox.hidden = true;
     const phone = $('#eventPhone');
-    if (phone) phone.classList.remove('is-ended', 'is-ringing', 'is-talking');
+    if (phone) phone.classList.remove('is-ended');
     session = null;
   }
 
-  // 点画面可读完当前句并推进线性对白，剧情选项仍由玩家选择。
+  // 点对话条：正在打字就先出全文；只有单一选项时则直接继续（多选项必须自己选，避免误触）
   function advance() {
     if (settled) { confirmSettle(); return; }
     if (!session) return;
@@ -877,31 +822,27 @@
       finishTyping();
       return;
     }
-    if (continueLine) {
-      continueLine();
-      return;
-    }
-    const buttons = [...document.querySelectorAll('#eventOptions .event-choice:not(:disabled)')];
+    const buttons = [...document.querySelectorAll('#eventOptions .event-choice')];
     if (buttons.length === 1) buttons[0].click();
   }
 
+  // 点击对话条本身才推进：正在打字就先出全文；只有单一选项时则继续
+  // （点浮层空白处不算，避免误触跳过剧情）
   document.addEventListener('click', event => {
     if (!session) return;
     const overlay = $('#eventOverlay');
-    if (settled || !overlay?.classList.contains('open') || !overlay.contains(event.target)) return;
+    if (!overlay || !overlay.contains(event.target)) return;
+    if (!event.target.closest('.event-bar')) return;
     if (event.target.closest('button, .event-phone')) return;
-    if (!event.target.closest('.event-bar') && (!continueLine || overlay.classList.contains('room-mode') && !overlay.classList.contains('linear-intro'))) return;
-    if (session.id === 'kaling' && typing.done && !continueLine) return;
     advance();
   });
 
   document.addEventListener('keydown', event => {
-    if (!session || !$('#eventOverlay').classList.contains('open') || $('#journal').open || $('#backpack').open) return;
+    if (!session || !$('#eventOverlay').classList.contains('open')) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       // 结算页上按 Esc 视同「确认」，避免把总结页卡住
       if (settled) { confirmSettle(); return; }
-      if (session.id === 'scam' && $('#eventPhone').classList.contains('is-ringing')) return;
       const callback = session.onCancel;
       cancel();
       callback?.();
@@ -922,7 +863,6 @@
 
   window.StoryEngine = {
     start, cancel, advance,
-    introArt: id => ({ chongking: storyArt.rain, kaling: storyArt.oldStreet })[id],
     getSnapshot: () => session ? {
       id: session.id, nodeId: session.nodeId,
       harbour: session.harbour ? { accepted: session.harbour.accepted, clues: [...session.harbour.clues], search: session.harbour.search, envelope: session.harbour.envelope, returned: session.harbour.returned } : null
