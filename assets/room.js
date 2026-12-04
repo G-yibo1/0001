@@ -2,7 +2,7 @@
   'use strict';
   const configs = {
     tea: {
-      title: 'L4 · 红茶冰室室内', background: 'assets/events/tea/interior-clean.webp',
+      title: 'L4 · 红茶冰室室内', background: 'assets/events/tea/interior.jpg',
       start: {x:.51,y:.62}, bounds: {left:.045,right:.955,top:.35,bottom:.64},
       obstacles: [
         {left:.03,right:.22,top:.40,bottom:.58},{left:.25,right:.47,top:.39,bottom:.58},
@@ -15,19 +15,21 @@
       actors: [
         ['chef','后厨厨师','chef',.55,.17],
         ['waiter','点单服务员','waiter-front',.45,.17],
-        ['granny','拼桌婆婆','granny-sit',.12,.36],
-        ['booth-a','卡座客人','eater-sit',.29,.56],
-        ['booth-b','卡座客人','ordering-sit',.39,.56],
-        ['table-r1','圆桌客人','eater-sit',.80,.50],
-        ['table-r2','圆桌客人','ordering-sit',.91,.50],
-        ['table-r3','圆桌客人','ordering-sit',.80,.64],
-        ['table-r4','圆桌客人','eater-sit',.91,.64],
-        ['booth-c','卡座客人','eater-sit',.10,.80],
-        ['booth-d','卡座客人','ordering-sit',.17,.80],
-        ['table-b1','圆桌客人','eater-sit',.30,.78],
-        ['table-b2','圆桌客人','ordering-sit',.42,.78],
-        ['table-b3','圆桌客人','eater-sit',.36,.84],
-        ['cashier','柜台店员','cashier-front',.78,.72]
+        ['granny','拼桌婆婆','granny-sit',.13,.381],
+        ['booth-a','卡座客人','eater-sit',.265,.534],
+        ['booth-b','卡座客人','ordering-sit',.405,.533],
+        ['booth-upper-left','卡座客人','ordering-sit',.766,.326],
+        ['booth-upper-right','卡座客人','eater-sit',.928,.329],
+        ['table-r1','圆桌客人','eater-sit',.808,.487],
+        ['table-r2','圆桌客人','ordering-sit',.899,.481],
+        ['table-r3','圆桌客人','ordering-sit',.813,.613],
+        ['table-r4','圆桌客人','eater-sit',.900,.616],
+        ['booth-c','卡座客人','eater-sit',.12,.685],
+        ['booth-d','卡座客人','ordering-sit',.149,.880],
+        ['table-b1','圆桌客人','eater-sit',.30,.708],
+        ['table-b2','圆桌客人','ordering-sit',.388,.711],
+        ['table-b3','圆桌客人','eater-sit',.382,.831],
+        ['cashier','柜台店员','cashier-front',.745,.769]
       ]
     },
     harbour: {
@@ -85,25 +87,29 @@
     player.style.zIndex = String(100 + Math.round(room.y * 100));
     player.dataset.facing = room.direction;
     player.classList.toggle('is-walking', room.moving);
-    const gender = (state.playerAppearance?.gender || creator.gender) === '男性' ? '男性' : '女性';
     const step = room.moving ? Math.floor(performance.now() / 145) % 2 : 0;
     const image = player.querySelector('img');
-    const src = sprite(gender, room.direction, step);
+    const useFemaleSheet = room.gender !== '男性' && room.moving &&
+      (room.direction === 'left' || room.direction === 'right');
+    const walkFrame = Math.floor(room.walkDistance / 19) % 4;
+    const src = useFemaleSheet
+      ? `assets/characters/room-female-${room.direction}-${walkFrame}.webp`
+      : sprite(room.gender, room.direction, step);
     if (!image.src.endsWith(src)) image.src = src;
-    player.querySelector('span').textContent = creator.name || '你';
     document.querySelectorAll('.room-actor').forEach(actor => {
       actor.style.zIndex = String(100 + Math.round(Number(actor.dataset.y) * 100));
     });
-    const position = document.querySelector('#roomPosition');
-    if (position) position.textContent = `${room.config.title} · WASD 移动 · 点击地面前往`;
   }
+
+  let updateFootsteps = () => {};
 
   function tick(now) {
     if (!room) return;
     const dt = Math.min(.04, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
-    room.moving = false;
-    if (!document.hidden) {
+    const oldX = room.x;
+    const oldY = room.y;
+    if (!document.hidden && !document.querySelector('#journal').open && !document.querySelector('#backpack').open) {
       let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
       if (dx || dy) room.target = null;
@@ -127,9 +133,12 @@
         const nextY = room.y + uy * speed * dt / room.height;
         if (!blocked(nextX, room.y)) room.x = nextX;
         if (!blocked(room.x, nextY)) room.y = nextY;
-        room.moving = true;
       }
     }
+    const distance = Math.hypot((room.x - oldX) * room.width, (room.y - oldY) * room.height);
+    room.moving = distance > 0;
+    room.walkDistance = room.moving ? room.walkDistance + distance : 0;
+    updateFootsteps(distance);
     render();
     frame = requestAnimationFrame(tick);
   }
@@ -139,12 +148,19 @@
     const config = configs[id];
     if (!config) return;
     const viewport = document.querySelector('#adventureViewport');
-    room = {id,config,x:config.start.x,y:config.start.y,direction:'up',moving:false,sprint:false,target:null,width:1,height:1};
+    room = {id,config,gender:creator.gender,x:config.start.x,y:config.start.y,direction:'up',moving:false,walkDistance:0,sprint:false,target:null,width:1,height:1};
+    if (room.gender !== '男性') {
+      for (const direction of ['left', 'right']) {
+        for (let step = 0; step < 4; step++) {
+          const image = new Image();
+          image.src = `assets/characters/room-female-${direction}-${step}.webp`;
+        }
+      }
+    }
     const actorRoot = config.actorRoot || 'assets/characters/npcs/';
-    viewport.innerHTML = `<div class="room-stage" id="roomStage"><img class="room-background" src="${config.background}" alt="${config.title}全屏室内场景"><div class="room-lighting"></div>
+    viewport.innerHTML = `<div class="room-stage" id="roomStage" data-room="${id}"><img class="room-background" src="${config.background}" alt="${config.title}全屏室内场景"><div class="room-lighting"></div>
       ${config.actors.map(([key,name,asset,x,y]) => `<div class="room-actor" data-actor="${key}" data-y="${y}" style="left:${x*100}%;bottom:${(1-y)*100}%"><img src="${actorRoot}${asset}.png?v=3" alt="${name}"><span>${name}</span></div>`).join('')}
-      <div class="room-player" id="roomPlayer" data-facing="up"><img src="${sprite(creator.gender,'up',0)}" alt="玩家角色"><span>${creator.name || '你'}</span></div></div>
-      <div class="room-scene-label"><b>${config.title}</b><span id="roomPosition">WASD 移动 · 点击地面前往</span></div><button type="button" class="room-exit" id="roomExit">← 离开室内</button>`;
+      <div class="room-player" id="roomPlayer" data-female="${room.gender !== '男性'}" data-facing="up"><img src="${sprite(room.gender,'up',0)}" alt="玩家角色"></div></div>`;
     document.querySelector('#atlasCrumb').textContent = config.title;
     document.querySelector('#atlasHint').textContent = '全屏室内 · 家具碰撞 · WASD 四向行走';
     document.querySelector('#eventOverlay').classList.add('room-mode');
@@ -158,7 +174,6 @@
       const y = (event.clientY - rect.top) / rect.height;
       if (!blocked(x,y)) room.target = {x,y};
     });
-    document.querySelector('#roomExit').onclick = () => document.querySelector('#eventClose').click();
     Object.keys(keys).forEach(key => { keys[key] = false; });
     lastTime = performance.now();
     render();
@@ -166,6 +181,7 @@
   }
 
   function exit() {
+    updateFootsteps(0);
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     room = null;
@@ -175,7 +191,7 @@
 
   document.addEventListener('keydown', event => {
     // 新页面没有 #map 这个旧 screen，只要有 room 就直接接管方向键
-    if (!room) return;
+    if (!room || document.querySelector('#journal').open || document.querySelector('#backpack').open) return;
     const key = event.key.toLowerCase();
     if (['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(key)) event.preventDefault();
     if (key === 'arrowleft' || key === 'a') keys.left = true;
@@ -197,6 +213,13 @@
     const stage = document.querySelector('#roomStage');
     if (room && stage) { room.width = stage.clientWidth; room.height = stage.clientHeight; }
   });
-  window.addEventListener('blur', () => Object.keys(keys).forEach(key => { keys[key] = false; }));
-  window.RoomEngine = {enter,exit,get active() { return Boolean(room); },getSnapshot: () => room ? {id:room.id,x:room.x,y:room.y,direction:room.direction,moving:room.moving} : null};
+  window.addEventListener('blur', () => {
+    Object.keys(keys).forEach(key => { keys[key] = false; });
+    if (room) {
+      room.target = null;
+      room.sprint = false;
+    }
+    updateFootsteps(0);
+  });
+  window.RoomEngine = {enter,exit,setFootsteps: callback => { updateFootsteps = callback; },get active() { return Boolean(room); },getSnapshot: () => room ? {id:room.id,x:room.x,y:room.y,direction:room.direction,moving:room.moving} : null};
 })();
