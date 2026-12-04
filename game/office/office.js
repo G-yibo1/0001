@@ -1,3 +1,6 @@
+import { flyInventoryItem } from "../hud/item-flight.js";
+import { createDialogueVoice, enableGameAudio } from "../core/audio.js";
+import { revealOfficeJournal } from "../hud/hud.js";
 import { portraitsReady } from "./portraits.js";
 
 const office = document.querySelector("#office-scene");
@@ -27,27 +30,26 @@ const reactionLabels = {
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 
 const script = [
-  { speaker: "teacher", line: "....来报道的吧" },
-  { speaker: "teacher", line: "嗯...叫我Mr. 马就好..." },
+  { speaker: "teacher", line: "....来报到的吧？" },
+  { speaker: "teacher", line: "嗯...叫我 Mr. 马就好..." },
   { speaker: "player", line: "好的，Mr.马，我需要准备什么材料..." },
   { speaker: "teacher", line: "……" },
-  { speaker: "teacher", line: "你拿着你的offer去选宿舍就好..." },
+  { speaker: "teacher", line: "你拿着你的 offer 去选宿舍就好..." },
   { speaker: "player", line: "offer…" },
   { speaker: "player", line: "谢谢你，Mr.马..." },
   { speaker: "player", line: "我今天刚来，有点紧张..." },
   { speaker: "player", reaction: "sweat" },
   { speaker: "teacher", line: "第一天都这样..." },
   { speaker: "teacher", line: "选好宿舍多出去走走..." },
-  { speaker: "teacher", line: "......" },
   { speaker: "teacher", line: "多读书，多看报..." },
   { speaker: "teacher", line: "......少吃零食...多睡觉" },
   { speaker: "teacher", reaction: "sleep" },
-  { speaker: "teacher", line: "有助于心里健康..." },
+  { speaker: "teacher", line: "有助于心理健康..." },
   { speaker: "player", line: "...好的，Mr.马" },
   { speaker: "player", reaction: "sweat" },
   { speaker: "teacher", line: "噢对了..." },
   { speaker: "teacher", line: "（差点忘了）这个给你..." },
-  { speaker: "teacher", line: "这个是新生手帐本...每个人都有" },
+  { speaker: "teacher", line: "这个是新生手帐本...每个人都有", receiveJournal: true },
   { speaker: "player", reaction: "sweat" },
   { speaker: "teacher", line: "你可以在上面记录课表和行程..." },
   { speaker: "teacher", line: "记得放到背包里..." },
@@ -63,10 +65,8 @@ const script = [
   { speaker: "player", reaction: "question" },
   { speaker: "teacher", line: "......哦，对了" },
   { speaker: "teacher", reaction: "exclamation" },
-  { speaker: "teacher", line: "......" },
   { speaker: "player", reaction: "question" },
   { speaker: "teacher", line: "手帐收到背包里之后，会一直在第一格。" },
-  { speaker: "teacher", line: "……" },
   { speaker: "teacher", line: "这样...不用担心找不到手帐" },
   { speaker: "teacher", reaction: "smile" },
   { speaker: "player", reaction: "smile" },
@@ -76,7 +76,7 @@ const script = [
   { speaker: "player", reaction: "smile" },
   { speaker: "player", line: "（Mr.马好贴心...）" },
   { speaker: "player", reaction: "heart" },
-  { speaker: "teacher", line: "手帐里面还有HK地图。" },
+  { speaker: "teacher", line: "手帐里面还有 HK 地图。" },
   { speaker: "teacher", line: "......很贴心的设计..." },
   { speaker: "teacher", line: "（嘿嘿）这可是我设计的..." },
   { speaker: "teacher", reaction: "smile" },
@@ -86,7 +86,6 @@ const script = [
   { speaker: "teacher", line: "......这样就不会迷路" },
   { speaker: "teacher", reaction: "smile" },
   { speaker: "teacher", line: "出门记得留意时间......" },
-  { speaker: "teacher", line: "......" },
   { speaker: "teacher", line: "出门参加活动，会减少时间呢......" },
   { speaker: "teacher", line: "记得多看时间......" },
   { speaker: "teacher", line: "十点之后就要回宿舍哦......" },
@@ -146,14 +145,34 @@ let autoAdvance;
 let readingDeadline;
 let activeBubble;
 let playback;
+const officeVoices = {
+  player: createDialogueVoice("girl"),
+  teacher: createDialogueVoice("teacher"),
+};
+
+// Called directly from the character confirmation gesture for browser audio permissions.
+export function prepareOfficeVoices() {
+  enableGameAudio();
+  for (const voice of Object.values(officeVoices)) voice.prepare();
+}
+
+function stopOfficeVoice() {
+  for (const voice of Object.values(officeVoices)) voice.stop();
+}
+
+let journalFlight;
+function receiveJournal() {
+  const art = document.querySelector("#hud-journal-art");
+  journalFlight = flyInventoryItem("assets/ui/journal-book-sprite.png", player.getBoundingClientRect(),
+    art.parentElement, revealOfficeJournal);
+}
 
 function skipOffice() {
   playback?.abort();
 }
 
-office.querySelector("#office-skip").addEventListener("click", skipOffice);
 window.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || office.hidden || !playback) return;
+  if (event.key !== "Escape" || office.hidden || !playback || document.querySelector("#backpack").open || document.querySelector("#journal").open) return;
   event.preventDefault();
   event.stopPropagation();
   skipOffice();
@@ -322,6 +341,7 @@ async function leaveOffice() {
 async function advanceDialogue() {
   const signal = playback?.signal;
   if (!signal || signal.aborted) return;
+  stopOfficeVoice();
   clearTimeout(autoAdvance);
   let beat = script[nextBeat++];
   const restoreFocus = document.activeElement === advanceButton;
@@ -351,6 +371,8 @@ async function advanceDialogue() {
   }
   if (signal.aborted) return;
   dialogue.hidden = false;
+  if (/[\p{L}\p{N}]/u.test(beat.line)) officeVoices[beat.speaker].play();
+  if (beat.receiveJournal) receiveJournal();
   const readingTime = Math.min(3600, 1450 + Array.from(beat.line).length * 70);
   readingDeadline = storyTime() + readingTime;
   scheduleAutoAdvance();
@@ -392,6 +414,9 @@ export async function playOffice(name) {
   try {
     await Promise.race([runOffice(signal), skipped]);
   } finally {
+    stopOfficeVoice();
+    journalFlight?.cancel();
+    journalFlight = undefined;
     clearTimeout(autoAdvance);
     dialogue.hidden = true;
     for (const bubble of Object.values(reactionBubbles)) bubble.hidden = true;

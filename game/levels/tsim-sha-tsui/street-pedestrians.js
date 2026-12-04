@@ -66,7 +66,7 @@ function drawBubble(context, x, y, character) {
   context.fillStyle = "#fff5dc";
   context.fillRect(x - 10, y - 7, 20, 14);
   context.fillRect(x - 3, y + 6, 3, 4);
-  context.fillStyle = "#634026";
+  context.fillStyle = character === "♥" ? "#d82438" : "#161013";
   context.font = "bold 11px system-ui, sans-serif";
   context.textAlign = "center";
   context.textBaseline = "middle";

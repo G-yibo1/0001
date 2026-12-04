@@ -63,7 +63,7 @@
   opacity:0;transition:opacity .16s;
   pointer-events:none;
 }
-#l4Prompt.is-on{opacity:1}
+#l4Prompt.is-on{opacity:.68}
 #l4Prompt kbd{
   display:inline-block;margin:0 2px;padding:1px 6px;
   border:2px solid #263d35;border-radius:4px;
@@ -140,50 +140,17 @@ body.story-paused #l4Prompt{opacity:0!important}
   left:50%;
   top:clamp(10px,3vh,38px);
   transform:translateX(-50%);
-  width:min(720px,78vw);
-  max-height:62svh;
+  width:auto;
+  height:auto;
+  max-width:min(720px,78vw);
+  max-height:44svh;
   margin:0;
-  padding:clamp(12px,1.3vw,18px) clamp(14px,1.5vw,22px) clamp(10px,1.1vw,14px);
-  overflow:auto;
-  border:3px solid #bb4b30;
-  border-radius:10px;
-  background:
-    radial-gradient(circle at 50% -20%,rgba(255,255,255,.55),transparent 58%),
-    linear-gradient(180deg,#fbf1da,#f4e3c2 62%,#eedab4);
-  box-shadow:0 22px 44px rgba(6,10,16,.55),inset 0 0 0 2px rgba(255,255,255,.6);
-  color:#6c2b1e;
   z-index:3;
   animation:l4-card-in .24s ease-out;
 }
 @keyframes l4-card-in{
   from{opacity:0;transform:translateX(-50%) translateY(10px)}
   to{opacity:1;transform:translateX(-50%) translateY(0)}
-}
-.event-dossier figcaption{
-  margin:0 0 9px;
-  font:800 clamp(17px,2vw,25px)/1.2 "Songti SC","SimSun",serif;
-  letter-spacing:.02em;
-  color:#8f2c1d;
-}
-.event-dossier-frame{
-  position:relative;
-  overflow:hidden;
-  border:2px solid #6f5540;
-  border-radius:3px;
-  background:#221a1a;
-}
-.event-dossier-frame img{
-  display:block;
-  width:100%;
-  max-height:44svh;
-  object-fit:contain;
-  background:#221a1a;
-  filter:sepia(.14) contrast(1.03) saturate(.96);
-}
-.event-dossier p{
-  margin:9px 0 0;
-  font:600 clamp(12px,1.3vw,17px)/1.5 "Microsoft YaHei","PingFang SC",sans-serif;
-  color:#7c3a26;
 }
 /* 有卡片时，顶部标题条收成右上角小条，不挡卡片 */
 .event-overlay.illustration-mode.dossier-mode .event-top{
@@ -341,4 +308,111 @@ body.story-paused #l4Prompt{opacity:0!important}
 @media (prefers-reduced-motion:reduce){
   .l4-sign.is-near,.l4-sign .l4-sign-alert,.event-dossier,
   .event-settle,.event-overlay.settle-mode::before{animation:none}
+}
+
+.chongking-controls { display: none; }
+#eventOverlay.chongking-mode .event-top { display: none !important; }
+.chongking-mode .chongking-controls {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.chongking-controls .hud-location {
+  top: max(12px, 3.2vh);
+  left: max(12px, 2.1vw);
+  width: clamp(94px, 14.46vw, 184px);
+  font-size: clamp(13px, 1.4vw, 19px);
+}
+.chongking-controls .journal-close {
+  top: max(12px, 3.2vh);
+  left: auto;
+  right: max(12px, 2.58vw);
+  width: clamp(30px, 4vw, 48px);
+  border: 2px solid #572a19;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #965024, inset 0 3px #fff1c3, 0 2px #401b1a;
+}
+.chongking-controls .journal-close:hover { filter: brightness(1.15); }
+
+button.l4-sign {
+  pointer-events: auto;
+  padding: 0;
+  background: transparent;
+}
+button.l4-sign:is(:hover, :focus-visible) {
+  opacity: 1;
+  border-color: #ffe9a8;
+  box-shadow: 0 0 10px #ffcc5c;
+}
+button.l4-sign:not(.is-near) .l4-sign-alert { visibility: hidden; }
+.chongking-mode .event-scene-wrap { pointer-events: none; }
+.chongking-mode .event-bar { z-index: 1; }
+
+.event-overlay:is(.room-mode, .chongking-mode, .phone-mode) .event-settle {
+  border-image: url("../assets/ui/hud-location.png") 52 fill / clamp(10px, 1.6vw, 17px) stretch;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 28px 60px rgb(4 6 10 / 62%);
+}
+.event-overlay:is(.room-mode, .chongking-mode) :is(.settle-guide, .settle-xp) {
+  border: 0;
+  background: none;
+  padding-inline: 0;
+}
+
+.event-overlay.phone-mode .settle-guide {
+  border: 4px solid #9a5424;
+  border-image: url("../assets/ui/hud-location.png") 52 fill / 7px stretch;
+  border-radius: 0;
+  background: none;
+  padding: 12px 15px;
+}
+.event-overlay.phone-mode .settle-xp {
+  border: 0;
+  background: none;
+  padding-inline: 0;
+}
+
+#eventOverlay.open:is(.chongking-mode, .room-mode) .chongking-controls {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+#eventOverlay.settle-mode .chongking-controls { display: none !important; }
+.event-return {
+  position: absolute;
+  bottom: max(12px, 3vh);
+  left: max(12px, 2vw);
+  display: grid;
+  place-items: center;
+  width: clamp(30px, 4vw, 47px);
+  aspect-ratio: 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+.event-return img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.event-return:hover { filter: brightness(1.15); }
+@media (max-width: 650px) {
+  #eventOverlay.room-mode .event-return { bottom: calc(100vw * 386 / 1275 + 12px); }
+}
+
+.l4-intro-backdrop {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #100e12;
+}
+
+.event-overlay.dossier-mode .event-dossier {
+  box-sizing: border-box;
+  border: 8px solid #8a4e23;
+  border-image: url("../assets/ui/hud-location.png") 52 / 12px stretch;
+  box-shadow: 0 8px 24px rgb(30 16 9 / 55%);
 }

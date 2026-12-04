@@ -58,7 +58,7 @@ async function prepareWater() {
   let previous = -Infinity;
   function draw(now) {
     request = requestAnimationFrame(draw);
-    if (now - previous < 44) return;
+    if (now - previous < 56) return;
     previous = now;
     const time = now / 1000;
     for (let y = Math.floor(height * 0.397); y < Math.ceil(height * 0.855); y++) {

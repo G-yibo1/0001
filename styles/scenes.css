@@ -9,7 +9,6 @@
   --scene-ratio: 16 / 9;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  --menu-row-alignment: 0.88%;
 }
 
 .harbor-water,
@@ -65,15 +64,6 @@
   clip-path: inset(0.55%);
 }
 
-.menu-row-art {
-  position: absolute;
-  inset: 0;
-  /* Keep the centered row and its entire outline above the animated harbor. */
-  clip-path: inset(55% 32.4% 26.25% 29.8%);
-  transform: translateX(var(--menu-row-alignment));
-  pointer-events: none;
-}
-
 .art-button {
   position: absolute;
   top: var(--y);
@@ -95,15 +85,19 @@
   outline-offset: max(1px, 0.15cqw);
 }
 
+/* The title buttons use individually cut pixel silhouettes on the original coordinates. */
+.title-scene nav { scale: var(--title-bleed); }
 .title-scene .art-button {
-  --y: 55.4%;
-  --w: 11.7%;
-  --h: 18%;
+  --y: 55.2411%;
+  --w: 11.8253%;
+  --h: 18.1342%;
+  background: var(--menu-art) center / 100% 100% no-repeat;
 }
+.menu-enter { --x: 31.0491%; --menu-art: url("../assets/title/menu-enter.png"); }
+.menu-exit { --x: 43.2383%; --menu-art: url("../assets/title/menu-exit.png"); }
+.menu-options { --x: 55.4275%; --menu-art: url("../assets/title/menu-options.png"); }
+.title-scene .art-button:enabled:is(:hover, :focus-visible) { filter: brightness(1.12); }
 
-.menu-enter { --x: calc(31.1% + var(--menu-row-alignment)); }
-.menu-exit { --x: calc(43.3% + var(--menu-row-alignment)); }
-.menu-options { --x: calc(55.45% + var(--menu-row-alignment)); }
 
 .exit-scene {
   --scene-ratio: 960 / 544;
@@ -387,50 +381,19 @@ button {
   cursor: inherit;
 }
 
-.game-cursor {
-  --cursor-hotspot-x: 1px;
-  position: fixed;
-  z-index: 1000;
-  top: 0;
-  left: 0;
-  transform: translate(calc(var(--pointer-x) - var(--cursor-hotspot-x)), calc(var(--pointer-y) - 1px));
-  pointer-events: none;
-  image-rendering: pixelated;
+/* Native pixel cursors render above both the game and browser modal dialogs. */
+html body, html body * {
+  cursor: url("../assets/ui/cursor-arrow.png") 1 1, default !important;
 }
-
-.game-cursor img {
-  display: block;
-}
-
-html:not(:hover) .game-cursor {
-  visibility: hidden;
-}
-
-.game-cursor .cursor-hand {
-  display: none;
-}
-
-html:has(button:enabled:hover, a[href]:hover) .game-cursor {
-  --cursor-hotspot-x: 6px;
-}
-
-html:has(button:enabled:hover, a[href]:hover) .game-cursor .cursor-arrow {
-  display: none;
-}
-
-html:has(button:enabled:hover, a[href]:hover) .game-cursor .cursor-hand {
-  display: block;
-}
-
-.game-cursor-visible,
-.game-cursor-visible * {
-  cursor: none !important;
+html body :is(button:enabled, a[href], input[type="range"]:enabled, input[type="checkbox"]:enabled, [role="button"]:not([aria-disabled="true"])),
+html body :is(button:enabled, a[href], [role="button"]:not([aria-disabled="true"])) * {
+  cursor: url("../assets/ui/cursor-hand.png") 6 1, pointer !important;
 }
 
 @media (any-hover: hover) {
   button:enabled:hover,
   a[href]:hover {
-    cursor: url("../assets/ui/cursor-hand.png") 6 1, pointer;
+    cursor: url("../assets/ui/cursor-hand.png") 6 1, pointer !important;
   }
 
   button:enabled:hover {
@@ -441,28 +404,6 @@ html:has(button:enabled:hover, a[href]:hover) .game-cursor .cursor-hand {
     filter: none;
     -webkit-backdrop-filter: brightness(1.08);
     backdrop-filter: brightness(1.08);
-  }
-}
-
-@media (any-hover: hover) {
-  /* Show only the hovered portion of the title artwork at a higher brightness. */
-  .title-scene:has(nav button:enabled:hover)::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: url("../assets/title/title-menu-centered.png") center / 100% 100% no-repeat;
-    transform: translateX(var(--menu-row-alignment));
-    filter: brightness(1.08);
-    pointer-events: none;
-  }
-
-  .title-scene:has(.menu-enter:enabled:hover)::before {
-    clip-path: inset(55.4% 57.2% 26.6% 31.1% round 1cqw);
-  }
-
-  .title-scene:has(.menu-exit:enabled:hover)::before {
-    clip-path: inset(55.4% 45% 26.6% 43.3% round 1cqw);
   }
 }
 
@@ -515,4 +456,18 @@ html:has(button:enabled:hover, a[href]:hover) .game-cursor .cursor-hand {
   .title-cloud-broad { left: 10%; }
   .title-cloud-tall { left: 58%; }
   .title-cloud-low { left: 76%; }
+}
+
+.title-logo-lettering {
+  position: absolute;
+  inset: 0;
+  scale: var(--title-bleed);
+  pointer-events: none;
+}
+.title-logo-lettering img {
+  position: absolute;
+  left: calc(490 / 1649 * 100%);
+  top: calc(247 / 954 * 100%);
+  width: calc(666 / 1649 * 100%);
+  height: calc(175 / 954 * 100%);
 }

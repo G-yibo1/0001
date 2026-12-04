@@ -6,6 +6,24 @@ const moveIn = dorm.querySelector("#dorm-move-in");
 const residence = document.querySelector("#residence-scene");
 const residenceArt = residence.querySelector("#residence-art");
 
+const artworks = new Map();
+
+function loadDorm(area) {
+  if (!artworks.has(area)) {
+    const image = new Image();
+    image.src = "assets/dorms/" + area + ".webp";
+    artworks.set(area, image.decode().then(() => image).catch(error => {
+      artworks.delete(area);
+      throw error;
+    }));
+  }
+  return artworks.get(area);
+}
+
+export function preloadDorms() {
+  for (const choice of choices) loadDorm(choice.dataset.dorm).catch(() => {});
+}
+
 let selected;
 let selectionVersion = 0;
 let residenceName;
@@ -22,14 +40,13 @@ async function selectDorm(choice) {
   selected = choice;
   for (const option of choices) option.setAttribute("aria-pressed", String(option === choice));
   moveIn.disabled = true;
-  preview.parentElement.hidden = true;
   status.textContent = "";
-  preview.alt = choice.textContent + "宿舍预览 · " + residenceName;
-  preview.src = "assets/dorms/" + choice.dataset.dorm + ".png";
 
   try {
-    await preview.decode();
+    const art = await loadDorm(choice.dataset.dorm);
     if (version !== selectionVersion) return;
+    preview.src = art.src;
+    preview.alt = choice.textContent + "宿舍预览 · " + residenceName;
     placeNameplate(preview, choice.dataset.dorm);
     preview.parentElement.hidden = false;
     moveIn.disabled = false;
@@ -42,8 +59,8 @@ for (const choice of choices) {
   choice.addEventListener("click", () => selectDorm(choice));
 }
 
-export function prepareDorm(name) {
-  residenceName = (name || "小黛") + "的宿舍";
+export function prepareDorm(name, nickname) {
+  residenceName = nickname || (name || "小黛") + "的宿舍";
   return selectDorm(choices[0]);
 }
 

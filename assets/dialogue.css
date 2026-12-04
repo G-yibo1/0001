@@ -108,11 +108,12 @@
   bottom:6px;
   font-size:15px;
   line-height:1;
-  color:#96683a;
+  color:transparent;
+  background:url("../assets/ui/dialogue-advance.png") center / contain no-repeat;
   pointer-events:none;
-  animation:dlg-advance-bob 1.05s steps(2,end) infinite;
+  animation:dlg-advance-bob 2.4s ease-in-out infinite;
 }
-@keyframes dlg-advance-bob{50%{transform:translateY(4px)}}
+@keyframes dlg-advance-bob{50%{transform:translateY(-4px)}}
 
 /* ---------- 选项 ---------- */
 .event-options{
@@ -279,7 +280,7 @@
 .event-overlay.phone-mode .event-scene-wrap{display:none!important}
 
 /* ---------- 诈骗来电：手机悬浮在画面上方 ---------- */
-.event-phone{display:none}
+.event-phone-stage { display: none; }
 .event-overlay.phone-mode{
   background:radial-gradient(circle at 50% 36%, rgba(12,18,26,.28) 0%, rgba(8,12,18,.72) 62%, rgba(6,9,14,.88) 100%)!important;
 }
@@ -384,10 +385,6 @@
   max-height:42svh!important;
 }
 .event-overlay.room-mode .event-dialog .event-bar{padding:8px!important}
-.event-overlay.room-mode .event-dialog .event-line{
-  font-size:clamp(15px,1.55vw,23px)!important;
-  line-height:1.62!important;
-}
 .event-overlay.room-mode .event-dialog .event-copy{max-height:34svh;min-height:clamp(86px,12svh,132px)}
 .event-overlay.room-mode .event-dialog .event-options{padding:0!important;grid-column:auto!important;grid-template-columns:1fr!important}
 .event-overlay.room-mode .event-dialog .event-choice{padding:6px 10px!important}
@@ -410,4 +407,237 @@
 }
 @media(prefers-reduced-motion:reduce){
   .event-phone.is-ringing img,.event-advance{animation:none}
+}
+
+/* All L4 dialogue uses the same artwork and anchors as the office. */
+#eventOverlay.open .event-dialog {
+  width: min(78vw, 1120px, 188svh) !important;
+  background: none !important;
+  max-height: none !important;
+}
+.event-overlay .event-bar,
+.event-overlay.phone-mode .event-bar {
+  display: block;
+  min-height: 0;
+  padding: 0 !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: 1275 / 386;
+  container-type: inline-size;
+  background: url("./office/office-dialogue-frame-plain.webp") center / 100% 100% no-repeat;
+}
+.event-overlay .event-dialog .event-copy {
+  position: absolute;
+  inset: 9% 39% 12% 3%;
+  min-height: 0;
+  max-height: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 2% 2% 1%;
+}
+.event-overlay .event-dialog .event-line {
+  color: #45240f !important;
+  font-size: clamp(10px, 1.85vw, 26px) !important;
+  line-height: 1.45 !important;
+}
+.event-overlay .event-dialog .event-choice {
+  font-size: clamp(9px, 1.85cqw, 17px) !important;
+  padding: 2px 5px !important;
+  min-height: 0 !important;
+}
+.event-overlay .event-choice b {
+  width: 1.5em !important;
+  height: 1.5em !important;
+  font-size: inherit !important;
+}
+.event-overlay .event-options { gap: 3px !important; }
+.event-overlay .event-advance {
+  display: block;
+  right: 3%;
+  bottom: 0;
+  font-size: clamp(9px, 2cqw, 20px);
+}
+#eventNpcAvatar[hidden] { display: none !important; }
+.event-overlay .event-side { position: absolute; inset: 0; pointer-events: none; }
+.event-overlay .event-portrait {
+  position: absolute;
+  inset: 15% 11.4% 30% 71.7%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.event-overlay .event-speaker {
+  position: absolute;
+  inset: 81% 5.4% 11.8% 67%;
+  min-height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0 !important;
+  white-space: nowrap;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.event-overlay .event-dialog .event-speaker {
+  color: #45240f !important;
+  font-size: clamp(8px, 1.65cqw, 19px) !important;
+}
+@media (max-width: 650px) {
+  #eventOverlay.open .event-dialog {
+    width: 100% !important;
+  }
+}
+
+#eventOverlay.phone-mode .event-bar {
+  background-image: url("./office/phone-dialogue-frame.png");
+}
+#eventOverlay.phone-mode .event-speaker {
+  inset: 43% 5.4% 43% 67%;
+}
+.event-phone .phone-hit {
+  display: none;
+  position: absolute;
+  top: 76%;
+  width: 43%;
+  height: 19%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 12%;
+  pointer-events: auto;
+}
+.event-phone.is-ringing .phone-hit { display: block; }
+.event-phone .phone-hit:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 16%);
+}
+#phone-accept { left: 9%; }
+#phone-decline { left: 56%; }
+
+/* Keep the two touch targets fixed while the ring effect pulses around them. */
+.event-overlay.phone-mode .event-phone.is-ringing { animation: none; }
+
+#phone-close { display: none; }
+#eventOverlay.phone-mode .event-top { display: none; }
+#eventOverlay.phone-mode #phone-close {
+  display: grid;
+  z-index: 3;
+  inset: 5% 2.1% auto auto;
+  width: clamp(23px, 5cqw, 39px);
+  background-color: #ffdc96;
+  border: 2px solid #572a19;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #a66b35, inset 0 3px #fff1c3, 0 2px #401b1a;
+}
+
+#eventOverlay.phone-mode {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+#eventOverlay.phone-mode .event-phone-stage {
+  display: grid;
+  place-items: center;
+  grid-row: 1;
+  align-self: stretch;
+  width: 100%;
+  min-height: 0;
+  padding: 16px 0;
+  box-sizing: border-box;
+  container-type: size;
+}
+#eventOverlay.phone-mode .event-dialog { grid-row: 2; }
+#eventOverlay.phone-mode .event-phone {
+  position: relative;
+  inset: auto;
+  width: min(44vw, 246px, calc(100cqh * 346 / 584));
+  height: auto;
+  aspect-ratio: 346 / 584;
+  border-radius: 0;
+  animation: none;
+  transform: none;
+  box-shadow: none;
+}
+#eventOverlay.phone-mode .event-phone img { border-radius: 0; }
+.event-phone .phone-hit { z-index: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  #eventOverlay.phone-mode .event-phone.is-ringing {
+    transform-origin: center center;
+    animation: phone-axis-wobble .56s steps(1, end) infinite;
+  }
+}
+@keyframes phone-axis-wobble {
+  0%, 50%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-1.15deg); }
+  75% { transform: rotate(1.15deg); }
+}
+#eventOverlay.phone-mode .event-bar {
+  aspect-ratio: auto;
+  min-height: min(29cqw, 42dvh);
+  background-image: url("./office/phone-dialogue-frame.png?v=2");
+}
+#eventOverlay.phone-mode .event-copy {
+  position: relative;
+  inset: auto;
+  box-sizing: border-box;
+  width: 65%;
+  padding: 4% 3.5% 4% 4.5%;
+  gap: 6px;
+  overflow: auto;
+  max-height: 42dvh;
+}
+#eventOverlay.phone-mode .event-line { min-height: auto; flex-shrink: 0; }
+#eventOverlay.phone-mode .event-options { flex-shrink: 0; }
+#eventOverlay.phone-mode .event-speaker { inset: 43% 5.4% 43% 69.4%; }
+#eventOverlay.phone-mode.settle-mode .event-dialog { visibility: hidden; }
+
+#eventOverlay.room-mode .event-top { display: none !important; }
+#eventOverlay.room-mode.linear-intro { pointer-events: auto; }
+#eventOverlay .event-portrait .event-npc-avatar:not(.is-caller) {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-position: center;
+  transform: none;
+}
+#eventOverlay.room-mode .event-copy {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+#eventOverlay.room-mode .event-line {
+  flex-shrink: 0;
+  min-height: 0;
+}
+#eventOverlay.room-mode .event-options {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#eventOverlay.room-mode .event-choice {
+  font-size: clamp(9px, 1.48cqw, 14px) !important;
+  padding: 1px 5px !important;
+}
+#eventOverlay.room-mode .event-choice.is-complete {
+  font-size: clamp(8px, 1.2cqw, 11px) !important;
+  filter: grayscale(1);
+  opacity: .65;
+}
+#phone-accept { left: 12%; }
+#phone-decline { left: 55%; }
+.event-phone .phone-hit { top: 75%; width: 38%; height: 18%; }
+#eventOverlay .event-portrait .event-npc-avatar:not(.is-caller) {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+#eventOverlay.no-speaker-portrait:not(.phone-mode) .event-bar {
+  background-image: url("./office/narration-dialogue-frame.webp");
+}
+#eventOverlay .event-portrait[hidden] { display: none !important; }
+#eventOverlay .event-portrait:has(.office-matched-portrait) {
+  inset: 18% 12% 32% 73%;
 }

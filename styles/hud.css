@@ -12,7 +12,7 @@ main > section,
   width: min(100vw, calc(100vh * var(--hud-ratio)));
   width: min(100vw, calc(100dvh * var(--hud-ratio)));
   aspect-ratio: var(--hud-ratio);
-  z-index: 2;
+  z-index: 12;
   pointer-events: none;
 }
 
@@ -79,7 +79,18 @@ main > section,
   width: var(--hud-icon-width);
 }
 
-.hud-bag { top: 15.09%; }
+.hud-bag {
+  top: 15.09%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  min-height: 20px;
+  touch-action: manipulation;
+}
+.hud-bag img { display: block; width: 100%; }
+.hud-bag:not(:disabled):hover { filter: brightness(1.14); }
+
 
 .hud-inventory {
   top: 23.2%;
@@ -146,4 +157,33 @@ button.hud-journal:focus-visible {
   aspect-ratio: 1 / 2;
   background: #3e1806;
   clip-path: polygon(0 0, 100% 0, 100% 28%, 0 28%, 0 72%, 100% 72%, 100% 100%, 0 100%);
+}
+
+.guide-journal #hud-journal-button[aria-expanded="false"]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 125%;
+  width: 170%;
+  aspect-ratio: 1.25;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 38'%3E%3Cpath d='M3 12h24V3l18 16-18 16v-9H3z' fill='%23fff4bb' stroke='%23b72b20' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #ffbd31);
+  pointer-events: none;
+  animation: journal-guide 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes journal-guide { from { transform: translate(-26%, -50%); } to { transform: translate(9%, -50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .guide-journal #hud-journal-button[aria-expanded="false"]::before { animation: none; transform: translateY(-50%); }
+}
+
+.guide-journal .hud-inventory { overflow: visible; }
+
+.game-hud.room-hud {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  z-index: 61;
 }

@@ -30,9 +30,15 @@ export const fleet = [
 
 // Bounds enclose the complete silhouette across every frame in each sheet.
 export const walkers = [
-  { name: "hat", frames: 5, left: 26, right: 102, x: 1050, feet: 731, speed: 43, artDirection: 1, bubble: "♡" },
-  { name: "executive", frames: 5, left: 21, right: 106, x: 555, feet: 764, speed: 55, artDirection: 1, bubble: "…" },
-  { name: "lawyer", frames: 5, left: 21, right: 106, x: 2034, feet: 737, speed: 49, artDirection: 1, bubble: "♪" },
-  { name: "shopper", frames: 3, left: 9, right: 118, x: 1535, feet: 767, speed: -33, artDirection: -1, bubble: "♪" },
-  { name: "grandfather", frames: 3, left: 18, right: 109, x: 2895, feet: 745, speed: -29, artDirection: -1, bubble: "！" },
+  { name: "hat", frames: 5, left: 26, right: 102, x: 1050, feet: 731, speed: 43, artDirection: 1, bubble: "♥" },
+  { name: "executive", frames: 5, left: 21, right: 106, x: 555, feet: 764, speed: 55, artDirection: 1, bubble: "?" },
+  { name: "lawyer", frames: 5, left: 21, right: 106, x: 2034, feet: 737, speed: 49, artDirection: 1, bubble: "💤" },
+  { name: "shopper", frames: 3, left: 9, right: 118, x: 1535, feet: 767, speed: -33, artDirection: -1, bubble: "💦" },
+  { name: "grandfather", frames: 3, left: 18, right: 109, x: 2895, feet: 745, speed: -29, artDirection: -1, bubble: "!" },
+];
+
+// Picture-space hit areas and return points along the pedestrian route.
+export const videoLandmarks = [
+  { label: "九龙公园", bounds: [269, 585, 705, 804], returnAt: 470, file: "kowloon-park.mp4" },
+  { label: "星光大道", bounds: [3590, 593, 4159, 810], returnAt: 3980, file: "avenue-of-stars.mp4" },
 ];

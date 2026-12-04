@@ -1,8 +1,12 @@
-import { officeReady, playOffice } from "../office/office.js";
-import { initialGameTime, setGameDay, setGameTime, showHudForScene } from "../hud/hud.js";
-import { bindDormMoveIn, prepareDorm } from "../dorm/dorm.js";
-import { bindStreetEntry, closeJournal, setJournalScene } from "../hud/journal.js";
-import { prepareStreet, startStreet, stopStreet } from "../levels/tsim-sha-tsui/street.js";
+import { syncTaskXp } from "../hud/journal-tasks.js";
+import { officeReady, playOffice, prepareOfficeVoices } from "../office/office.js";
+import { hideHud, initialGameTime, setGameDay, setGameTime, showHudForScene } from "../hud/hud.js";
+import { bindDormMoveIn, prepareDorm, preloadDorms } from "../dorm/dorm.js";
+import { bindStreetEntry, closeBackpack, closeJournal, setJournalScene } from "../hud/journal.js";
+import { prepareStreet, resumeStreet, startStreet, stopStreet } from "../levels/tsim-sha-tsui/street.js";
+
+import { bindLandmarkReturn } from "../levels/tsim-sha-tsui/street-events.js";
+
 
 const opening = document.querySelector("#opening-scene");
 const title = document.querySelector("#title-scene");
@@ -12,8 +16,19 @@ const officeArt = document.querySelector("#office-art");
 const dorm = document.querySelector("#dorm-scene");
 const dormHeading = document.querySelector("#dorm-heading");
 const residence = document.querySelector("#residence-scene");
+const streetLoadError = document.querySelector("#street-load-error");
 const street = document.querySelector("#tsim-sha-tsui-scene");
+const arrival = document.querySelector("#office-arrival-scene");
+const arrivalVideo = arrival.querySelector("video");
+const arrivalPlay = arrival.querySelector("#office-arrival-play");
+const arrivalSkip = arrival.querySelector("#office-arrival-skip");
+const audioMenu = document.querySelector("#audio-menu");
+const subway = document.querySelector("#subway-scene");
+const subwayVideo = subway.querySelector("video");
+const subwayPoster = "assets/video/subway-transition-poster.jpg";
+
 const daybreak = document.querySelector("#daybreak");
+const landmarkVideo = document.querySelector("#landmark-video");
 const daybreakMessage = daybreak.querySelector(".daybreak-message");
 const exit = document.querySelector("#exit-scene");
 const exitHeading = document.querySelector("#exit-heading");
@@ -30,18 +45,20 @@ const femalePreview = document.querySelector("#female-preview");
 const loadingDuration = 2000;
 const sceneFadeDuration = 180;
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
-const storageKey = "hong-kong-diary:character";
 
 let avatar = "female";
 let currentScene = opening;
 let transitioning = false;
 let day = 1;
+let run = 0;
 
 async function showScene(scene, focusTarget, prepare, fadeOutgoing = true) {
   if (transitioning || scene === currentScene) return;
   transitioning = true;
   const outgoing = currentScene;
   closeJournal();
+  closeBackpack();
+  if (!scene.hasAttribute("data-show-toolbar") && !scene.dataset.location) hideHud();
   outgoing.inert = true;
   try {
     if (prepare) await prepare();
@@ -90,6 +107,7 @@ for (const button of avatarButtons) {
 }
 
 function showCharacter() {
+  preloadDorms();
   showScene(character, avatarButtons.find(button => button.dataset.avatar === avatar));
 }
 
@@ -100,7 +118,8 @@ function returnToMenu() {
 }
 
 function returnFromStreet() {
-  if (currentScene !== street || transitioning || daybreak.open) return;
+  if (currentScene !== street || transitioning || daybreak.open || landmarkVideo.open
+      || document.body.classList.contains("story-paused")) return;
   stopStreet();
   returnToMenu();
 }
@@ -125,19 +144,33 @@ form.addEventListener("reset", () => selectAvatar("female"));
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (transitioning || currentScene !== character) return;
+  prepareOfficeVoices();
   const name = nameInput.value.trim();
   const home = residenceInput.value.trim();
-  try {
-    localStorage.setItem(storageKey, JSON.stringify({ name, home, avatar }));
-  } catch {
-    // The profile can still be used during the current visit.
-  }
+  // The indoor scenes and their dialogue read the confirmed profile.
+  creator.gender = avatar === "male" ? "男性" : "女性";
   await showScene(opening);
   try {
     day = 1;
+    run++;
+    syncTaskXp();
     setGameDay(day);
     setGameTime(initialGameTime);
-    await finishLoading(office, office, Promise.all([officeArt.decode(), officeReady]));
+    officeArt.loading = "eager";
+    const artworkReady = Promise.all([officeArt.decode(), officeReady]);
+    artworkReady.catch(() => {});
+    arrivalVideo.src = "assets/video/office-arrival.mp4?v=3";
+    arrivalVideo.load();
+    await finishLoading(arrival);
+    try {
+      await playTransitionVideo(arrivalVideo, { manualPlay: arrivalPlay, skipButton: arrivalSkip, maxDuration: Infinity });
+    } finally {
+      if (audioMenu.open) audioMenu.close();
+      arrivalVideo.removeAttribute("src");
+      arrivalVideo.load();
+    }
+    await showScene(opening);
+    await finishLoading(office, office, artworkReady);
     await playOffice(name);
   } catch (error) {
     console.error("办公室图片加载失败。", error);
@@ -146,7 +179,7 @@ form.addEventListener("submit", async event => {
   }
   await showScene(opening);
   const dormBackdrop = dorm.querySelector(".scene-art").decode().catch(() => {});
-  await finishLoading(dorm, dormHeading, Promise.all([dormBackdrop, prepareDorm(name)]));
+  await finishLoading(dorm, dormHeading, Promise.all([dormBackdrop, prepareDorm(name, home)]));
 });
 
 daybreak.addEventListener("cancel", event => event.preventDefault());
@@ -180,6 +213,83 @@ async function beginNextDay() {
   }
 }
 
+function playTransitionVideo(video, { signal, manualPlay, skipButton, maxDuration = 15000 } = {}) {
+  return new Promise(resolve => {
+    const start = performance.now();
+    let lastProgress = start;
+    let playhead = video.currentTime;
+    let waitingForTap = false;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearInterval(watchdog);
+      signal?.removeEventListener("abort", finish);
+      video.removeEventListener("ended", finish);
+      video.removeEventListener("error", finish);
+      manualPlay?.removeEventListener("click", retry);
+      skipButton?.removeEventListener("click", finish);
+      if (manualPlay) manualPlay.hidden = true;
+      video.pause();
+      resolve();
+    };
+    const watchdog = setInterval(() => {
+      const now = performance.now();
+      if (waitingForTap) return;
+      if (video.currentTime > playhead) {
+        playhead = video.currentTime;
+        lastProgress = now;
+      }
+      if (now - lastProgress >= (manualPlay ? 8000 : 4000) || now - start >= maxDuration) finish();
+    }, 250);
+    const retry = () => {
+      video.play().then(() => {
+        if (finished) return;
+        waitingForTap = false;
+        lastProgress = performance.now();
+        manualPlay.hidden = true;
+      }, finish);
+    };
+    video.addEventListener("ended", finish);
+    video.addEventListener("error", finish);
+    signal?.addEventListener("abort", finish, { once: true });
+    manualPlay?.addEventListener("click", retry);
+    skipButton?.addEventListener("click", finish);
+    video.play().catch(error => {
+      if (finished) return;
+      if (manualPlay && error.name === "NotAllowedError") {
+        waitingForTap = true;
+        manualPlay.hidden = false;
+        manualPlay.focus({ preventScroll: true });
+      } else if (manualPlay) {
+        finish();
+      } else {
+        video.muted = true;
+        video.play().catch(finish);
+      }
+    });
+  });
+}
+
+bindLandmarkReturn(async closeVideo => {
+  hideHud();
+  if (!motionPreference.matches) {
+    const fade = landmarkVideo.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: sceneFadeDuration,
+      fill: "forwards",
+    });
+    await fade.finished.catch(() => {});
+    await showScene(opening, undefined, undefined, false);
+    closeVideo();
+    fade.cancel();
+  } else {
+    await showScene(opening, undefined, undefined, false);
+    closeVideo();
+  }
+  await finishLoading(street, street);
+  resumeStreet();
+});
+
 bindDormMoveIn(showScene);
 bindStreetEntry(async () => {
   if (transitioning || daybreak.open) return;
@@ -189,26 +299,39 @@ bindStreetEntry(async () => {
     return;
   }
   if (currentScene !== residence) return;
-  await showScene(opening);
+  streetLoadError.hidden = true;
+  subwayVideo.poster = subwayPoster;
+  subwayVideo.src = "assets/video/subway-transition.mp4?v=2";
+  subwayVideo.muted = false;
+  await showScene(subway);
+  const preparation = new AbortController();
+  const deadline = setTimeout(() => preparation.abort(), 18000);
   try {
-    await finishLoading(street, street, prepareStreet(avatar));
-    startStreet(beginNextDay);
+    const timeout = new Promise((_, reject) => {
+      preparation.signal.addEventListener("abort", () => reject(new Error("Street loading timed out")), { once: true });
+    });
+    await Promise.all([playTransitionVideo(subwayVideo, { signal: preparation.signal }), Promise.race([prepareStreet(avatar, preparation.signal), timeout])]);
+    await showScene(street, street);
+    startStreet(beginNextDay, day, run);
   } catch (error) {
     console.error("尖沙咀街景加载失败。", error);
+    preparation.abort();
+    streetLoadError.hidden = false;
     await showScene(residence, residence);
+  } finally {
+    clearTimeout(deadline);
+    preparation.abort();
+    subwayVideo.pause();
+    subwayVideo.removeAttribute("src");
+    subwayVideo.load();
   }
 });
 
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved && typeof saved.name === "string" && typeof saved.home === "string") {
-    nameInput.value = saved.name;
-    residenceInput.value = saved.home;
-    selectAvatar(saved.avatar === "male" ? "male" : "female");
-  }
-} catch {
-  // A new draft is still usable when storage is unavailable.
-}
+// Always start a fresh creation form on a new page, even when the browser restores form values.
+form.reset();
+nameInput.value = "";
+residenceInput.value = "";
+try { localStorage.removeItem("hong-kong-diary:character"); } catch {}
 
 const menuArt = title.querySelector("img");
 // 顶层 await 会让打包成 IIFE 失败，改成 then 链；这是最后一句，语义等价

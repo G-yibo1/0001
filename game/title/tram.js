@@ -1,3 +1,5 @@
+import { createGameCue } from "../core/audio.js";
+
 const title = document.querySelector("#title-scene");
 const canvas = title.querySelector(".title-tram");
 const context = canvas.getContext("2d");
@@ -32,6 +34,7 @@ const foreground = [
 ];
 const pixelsPerSecond = 43;
 const offscreenPause = 1500;
+const bell = createGameCue("assets/audio/tram-bell.mp3", { useButtonMix: true, volume: 4.1 });
 
 function curve(a, b, c, d, t) {
   return b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d
@@ -150,7 +153,11 @@ async function startTram() {
   const foregroundDistance = samples[7 * 16].distance;
   let lastFrame = -Infinity;
   let request;
-  let startTime;
+  let elapsed = 0;
+  let previousTime;
+  let bellCycle = -1;
+  const cycleDuration = tripDuration + offscreenPause;
+  const bellDistance = exitDistance - pixelsPerSecond * .95;
 
   function pointAt(distance) {
     const index = Math.max(1, samples.findIndex(sample => sample.distance >= distance));
@@ -198,22 +205,32 @@ async function startTram() {
   }
 
   function animate(now) {
-    startTime ??= now;
     request = requestAnimationFrame(animate);
+    if (document.hidden) { previousTime = undefined; return; }
+    elapsed += Math.min(now - (previousTime ?? now), 100);
+    previousTime = now;
     if (now - lastFrame < 33) return;
     lastFrame = now;
-    const elapsed = (now - startTime) % (tripDuration + offscreenPause);
-    render(elapsed * pixelsPerSecond / 1000);
+    const cycle = Math.floor(elapsed / cycleDuration);
+    const distance = elapsed % cycleDuration * pixelsPerSecond / 1000;
+    if (cycle !== bellCycle && distance >= bellDistance) {
+      bellCycle = cycle;
+      bell.play();
+    }
+    render(distance);
   }
 
   function update() {
     cancelAnimationFrame(request);
+    bell.stop();
+    bellCycle = -1;
     context.clearRect(0, 0, canvas.width, canvas.height);
     if (title.hidden) return;
     if (reducedMotion.matches) {
       render(startDistance);
     } else {
-      startTime = undefined;
+      elapsed = 0;
+      previousTime = undefined;
       lastFrame = -Infinity;
       request = requestAnimationFrame(animate);
     }

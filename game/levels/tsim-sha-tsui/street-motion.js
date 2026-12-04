@@ -72,7 +72,13 @@ function extractBoat(base, source, boat, scale, wakeBottom) {
   return { sprite, x: minX, y: minY, speed: boat.speed };
 }
 
-// Trace the building from the supplied crop, excluding its sky, plants and pavement.
+// Only foreground silhouettes that intersect the height of passing boats.
+const foregroundOutlines = [
+  [[1334, 505], [1341, 486], [1347, 479], [1364, 482], [1387, 486], [1387, 462], [1398, 460], [1401, 443], [1407, 443], [1409, 460], [1435, 460], [1435, 484], [1476, 492], [1479, 505], [1479, 535], [1334, 535]],
+  [[3032, 535], [3037, 510], [3048, 485], [3058, 465], [3058, 422], [3063, 418], [3065, 466], [3075, 486], [3087, 510], [3091, 535]],
+  [[3179, 535], [3179, 478], [3184, 473], [3187, 420], [3192, 416], [3193, 475], [3207, 474], [3219, 458], [3223, 450], [3228, 458], [3242, 474], [3247, 474], [3248, 414], [3253, 414], [3255, 475], [3261, 478], [3260, 535]],
+  [[4190, 535], [4190, 485], [4202, 471], [4216, 470], [4228, 445], [4237, 440], [4244, 412], [4250, 411], [4254, 440], [4266, 447], [4264, 470], [4278, 470], [4278, 449], [4285, 436], [4301, 434], [4304, 425], [4309, 425], [4311, 434], [4323, 436], [4328, 448], [4328, 471], [4336, 471], [4336, 444], [4344, 434], [4357, 434], [4359, 424], [4365, 424], [4368, 434], [4382, 436], [4386, 449], [4386, 472], [4390, 482], [4390, 535]],
+];
 
 function prepareLayers(scenery) {
   const scale = layerHeight / artHeight;
@@ -125,6 +131,16 @@ function prepareLayers(scenery) {
   baseContext.putImageData(sky, 0, 0);
   cloudContext.putImageData(cloudPixels, 0, 0);
   const boats = fleet.map((boat, index) => extractBoat(baseContext, source, boat, scale, wakeBottoms[index]));
+  const boatWater = new Path2D();
+  boatWater.rect(0, 0, width, layerHeight);
+  // Polygon holes follow the visible outlines in the boat lane.
+  for (const points of foregroundOutlines) {
+    points.forEach(([x, y], index) => {
+      if (index === 0) boatWater.moveTo(x * scale, y * scale);
+      else boatWater.lineTo(x * scale, y * scale);
+    });
+    boatWater.closePath();
+  }
   const water = baseContext.getImageData(0, 0, width, layerHeight).data;
   const ripples = [];
   const isWater = (x, y) => {
@@ -163,7 +179,7 @@ function prepareLayers(scenery) {
       foliage.push({ sprite, x: left, y: top, phase: left * .025 + top * .045 });
     }
   }
-  return { scenery, still: source, base, clouds, boats, ripples, foliage };
+  return { scenery, still: source, base, clouds, boatWater, boats, ripples, foliage };
 }
 
 // 双击 file:// 打开网页时，本地图片会被浏览器当成跨源资源，画进 canvas 后整块被标记为
@@ -196,12 +212,14 @@ function drawWrapped(context, viewportWidth, worldWidth, image, x, y, width, hei
 }
 
 export function drawStreetMotion(context, canvas, motion, camera, worldWidth, elapsed) {
-  const { still, base, clouds, boats = [], ripples = [], foliage = [], flat } = motion;
+  const { still, base, clouds, boatWater, boats = [], ripples = [], foliage = [], flat } = motion;
   const scale = canvas.height / base.height;
   const time = elapsed / 1000;
   drawWrapped(context, canvas.width, worldWidth, reducedMotion.matches || flat ? still : base,
     -camera, 0, worldWidth, canvas.height);
-  if (reducedMotion.matches || flat || !clouds) return;
+  if (reducedMotion.matches) return;
+  drawFountain(context, canvas, camera, worldWidth, time);
+  if (flat || !clouds) return;
 
   drawWrapped(context, canvas.width, worldWidth, clouds,
     time * 5 - camera, 0, worldWidth, Math.round(clouds.height * scale));
@@ -224,10 +242,18 @@ export function drawStreetMotion(context, canvas, motion, camera, worldWidth, el
   }
   context.globalAlpha = 1;
 
-  for (const { sprite, x, y, speed } of boats) {
-    drawWrapped(context, canvas.width, worldWidth, sprite, x * scale - camera - time * speed,
-      Math.round(y * scale + Math.sin(time * 1.2 + x) * 1.2),
-      Math.round(sprite.width * scale), Math.round(sprite.height * scale));
+  // Draw each visible world repeat through its own stationary harbor mask.
+  for (let left = wrap(-camera, worldWidth) - worldWidth; left < canvas.width; left += worldWidth) {
+    if (left + worldWidth <= 0) continue;
+    context.save();
+    context.translate(Math.round(left), 0);
+    context.scale(worldWidth / base.width, scale);
+    context.clip(boatWater, "evenodd");
+    for (const { sprite, x, y, speed } of boats) {
+      drawWrapped(context, base.width, base.width, sprite, x - time * speed,
+        Math.round(y + Math.sin(time * 1.2 + x) * 1.2), sprite.width, sprite.height);
+    }
+    context.restore();
   }
 
   for (const { sprite, x, y, phase } of foliage) {
@@ -235,5 +261,30 @@ export function drawStreetMotion(context, canvas, motion, camera, worldWidth, el
     if (!sway) continue;
     drawWrapped(context, canvas.width, worldWidth, sprite, x * scale - camera + sway,
       Math.round(y * scale), Math.round(sprite.width * scale), Math.round(sprite.height * scale));
+  }
+}
+
+
+function drawFountain(context, canvas, camera, worldWidth, time) {
+  const size = canvas.height / artHeight;
+  const center = wrap(573 * size - camera, worldWidth);
+  for (let x = center - worldWidth; x < canvas.width + 105 * size; x += worldWidth) {
+    if (x < -105 * size) continue;
+    context.save();
+    context.translate(x, 767 * size);
+    context.scale(size, size);
+    for (let i = 0; i < 42; i++) {
+      const t = (time * (i < 18 ? .96 : .81) + i * .149) % 1;
+      const side = i % 2 ? 1 : -1;
+      const central = i < 18;
+      const reach = central ? 12 : 58 + 6 * (i % 6);
+      const height = central ? 108 : 48 + 5 * (i % 4);
+      const dx = side * reach * t;
+      const dy = -4 * height * t * (1 - t);
+      context.globalAlpha = .22 + Math.sin(Math.PI * t) * .57;
+      context.fillStyle = i % 3 ? "#e6ffff" : "#77d8ff";
+      context.fillRect(Math.round(dx), Math.round(dy), central ? 3 : 2, central ? 5 : 3);
+    }
+    context.restore();
   }
 }

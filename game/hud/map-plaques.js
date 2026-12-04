@@ -10,8 +10,6 @@ const titleBounds = {
 
 const plaqueScale = .74;
 const pixelRatio = 2;
-// 未开发区域的牌匾统一压成这个灰度（也是唯一会让地图「变灰」的地方，底图保持原色）
-const MUTED = "grayscale(1) brightness(.92) contrast(.96)";
 
 function fillSurroundingArt(context, x, y, width, height, isOverview) {
   const right = x + width;
@@ -68,81 +66,25 @@ function fillSurroundingArt(context, x, y, width, height, isOverview) {
   context.putImageData(fill, x, y);
 }
 
-function paintPlaque(context, image, bounds, imageScaleX, imageScaleY, isOverview, muted) {
+function paintPlaque(context, image, bounds, imageScaleX, imageScaleY, isOverview) {
   const [left, top, right, bottom] = bounds.map(value => value * pixelRatio);
   const width = right - left;
   const height = bottom - top;
   fillSurroundingArt(context, left, top, width + 5, height + 3, isOverview);
   context.save();
-  if (muted) context.filter = MUTED;
   context.drawImage(image, left * imageScaleX, top * imageScaleY,
     width * imageScaleX, height * imageScaleY,
     left, top, width * plaqueScale, height * plaqueScale);
   context.restore();
 }
 
-// 每张地图上「不可进入」的地区牌匾外框（850 × 478 参考系，从原图描边实测得到）。
-// 只留一座可进入：总览图是九龙区，九龙图是尖沙咀。
-const inactivePlaqueBounds = {
-  "hong-kong": [
-    [258.8, 107.8, 359.6, 143.6],   // 新界西
-    [590.6, 97.1, 692.1, 132.2],    // 新界东
-    [104.6, 327.4, 263.1, 360.5],   // 大屿山及离岛
-    [501.4, 342.1, 618.4, 377.9],   // 港岛区
-  ],
-  kowloon: [
-    [107.3, 119.8, 202.1, 155.7],   // 深水埗
-    [360.0, 60.9, 454.2, 97.4],     // 九龙塘
-    [636.8, 72.3, 729.7, 107.4],    // 黄大仙
-    [335.2, 179.4, 409.9, 215.2],   // 旺角
-    [522.2, 200.2, 614.4, 236.0],   // 九龙城
-    [181.7, 227.6, 267.8, 262.8],   // 油麻地
-    [720.6, 247.0, 796.0, 282.9],   // 观塘
-    [127.4, 295.2, 196.7, 331.1],   // 佐敦
-  ],
-};
-
-function muteInactivePlaques(context, canvas, image, map) {
-  const boxes = inactivePlaqueBounds[map];
-  if (!boxes) return;
-  const scaleX = image.naturalWidth / canvas.width;
-  const scaleY = image.naturalHeight / canvas.height;
-  context.save();
-  // 只用 filter + drawImage 就地重绘，不读像素 —— file:// 下同样生效。
-  context.filter = MUTED;
-  for (const [left, top, right, bottom] of boxes) {
-    const x = left * pixelRatio;
-    const y = top * pixelRatio;
-    const width = (right - left) * pixelRatio;
-    const height = (bottom - top) * pixelRatio;
-    context.drawImage(image, x * scaleX, y * scaleY, width * scaleX, height * scaleY,
-      x, y, width, height);
-  }
-  context.restore();
-}
-
-// 把整块牌匾区域按原图位置重画一遍并压灰（不读像素，file:// 也能用）。
-function muteBox(context, canvas, image, [left, top, right, bottom]) {
-  const scaleX = image.naturalWidth / canvas.width;
-  const scaleY = image.naturalHeight / canvas.height;
-  const x = left * pixelRatio;
-  const y = top * pixelRatio;
-  const width = (right - left) * pixelRatio;
-  const height = (bottom - top) * pixelRatio;
-  context.save();
-  context.filter = MUTED;
-  context.drawImage(image, x * scaleX, y * scaleY, width * scaleX, height * scaleY,
-    x, y, width, height);
-  context.restore();
-}
-
 // 左上角标题牌匾：要把图上原有的小标题抠掉换成完整牌匾，必须读像素。
 // file:// 下 canvas 被浏览器标记为 taint，这里会抛 SecurityError —— 由调用方兜住，保持原图即可。
-function redrawTitlePlaque(context, canvas, image, map, muted) {
+function redrawTitlePlaque(context, canvas, image, map) {
   const [left, top, right, bottom] = titleBounds[map].map(value => value * pixelRatio);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   paintPlaque(context, image, titleBounds[map], image.naturalWidth / canvas.width,
-    image.naturalHeight / canvas.height, map === "hong-kong", muted);
+    image.naturalHeight / canvas.height, map === "hong-kong");
   // Keep the original full-resolution map image visible everywhere else.
   context.clearRect(0, 0, canvas.width, top);
   context.clearRect(0, top, left, bottom + 3 - top);
@@ -150,18 +92,15 @@ function redrawTitlePlaque(context, canvas, image, map, muted) {
   context.clearRect(0, bottom + 3, canvas.width, canvas.height - bottom - 3);
 }
 
-export function drawMapPlaques(canvas, image, map, options = {}) {
+export function drawMapPlaques(canvas, image, map) {
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return;
   context.clearRect(0, 0, canvas.width, canvas.height);
-  const muteTitle = options.muteTitle === true;
   try {
-    redrawTitlePlaque(context, canvas, image, map, muteTitle);
+    redrawTitlePlaque(context, canvas, image, map);
   } catch {
-    // file:// 下读不了像素：退化成「原图 + 这块标题直接压灰」
+    // file:// 下读不了像素时保留原图。
     context.clearRect(0, 0, canvas.width, canvas.height);
-    if (muteTitle) muteBox(context, canvas, image, titleBounds[map]);
   }
-  muteInactivePlaques(context, canvas, image, map);
   canvas.hidden = false;
 }
